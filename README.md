@@ -13,7 +13,9 @@ Guess your stats. Meet your code twin. Unwrap a gift. Walk away with a dev card.
 
 ## Stories played
 
-<p align="center"><img src="https://abacus.jasoncameron.dev/get/aspire488-github-wrapped/stories/shield?text=stories%20played&bgcolor=ff6f61&textcolor=ffffff&style=flat" alt="Live stories played counter"></p>
+<p align="center"><a href="https://abacus.jasoncameron.dev/get/aspire488-github-wrapped/stories"><img src="https://abacus.jasoncameron.dev/get/aspire488-github-wrapped/stories/shield?text=stories%20played&bgcolor=ff6f61&textcolor=ffffff&style=flat" alt="Live stories played counter"></a></p>
+
+<p align="center"><a href="https://abacus.jasoncameron.dev/get/aspire488-github-wrapped/stories">Open the live counter value (uncached JSON)</a></p>
 
 <sub>This counter reads directly from Abacus. It increments when someone plays a story on either live site. The displayed value updates when the badge is fetched; GitHub may cache README images for a short period.</sub>
 
