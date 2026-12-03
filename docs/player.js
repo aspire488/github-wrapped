@@ -1,7 +1,8 @@
-import { VERT, FRAG } from './shader.js';
+import { VERT, FIELD, FRAG } from './shader.js';
 import { stats } from './stats.js';
 import { quizzes } from './quiz.js';
-import { place, rating, rewards, tags } from './rewards.js';
+import { place, rating, rewards, tags, twin } from './rewards.js';
+import { TWINS } from './twins.js';
 
 const FADE = 0.3;
 const FACES = { bric: '800 1px "Bricolage Grotesque"', anton: '400 1px Anton', gloock: '400 1px Gloock', syne: '800 1px Syne', unb: '800 1px Unbounded', body: '600 1px "Bricolage Grotesque"' };
@@ -41,33 +42,43 @@ export async function loadAvatar(url) {
 export function createPlayer(canvas) {
   const gl = canvas.getContext('webgl', { antialias: false, preserveDrawingBuffer: true });
   if (!gl) throw new Error('This browser has WebGL turned off, so the video cannot be drawn.');
-  const prog = gl.createProgram();
-  for (const [type, src] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]]) {
-    const sh = gl.createShader(type);
-    gl.shaderSource(sh, src); gl.compileShader(sh);
-    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh));
-    gl.attachShader(prog, sh);
-  }
-  gl.bindAttribLocation(prog, 0, 'p'); gl.linkProgram(prog); gl.useProgram(prog);
+  const program = (frag, names) => {
+    const prog = gl.createProgram();
+    for (const [type, src] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, frag]]) {
+      const sh = gl.createShader(type);
+      gl.shaderSource(sh, src); gl.compileShader(sh);
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh));
+      gl.attachShader(prog, sh);
+    }
+    gl.bindAttribLocation(prog, 0, 'p'); gl.linkProgram(prog); gl.useProgram(prog);
+    return { prog, ...Object.fromEntries(names.map(n => [n, gl.getUniformLocation(prog, n)])) };
+  };
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-  const names = ['uRes', 'uT', 'uFade', 'uProg', 'uCount', 'uFrame', 'uFlip', 'uKind', 'uMask', 'uFoot', 'uRamp', 'uText', 'uShadow', 'uWin'];
-  const u = Object.fromEntries(names.map(n => [n, gl.getUniformLocation(prog, n)]));
+  const fu = program(FIELD, ['uRes', 'uT', 'uFlip', 'uKind', 'uMask']);
+  const u = program(FRAG, ['uRes', 'uFade', 'uProg', 'uCount', 'uFrame', 'uFoot', 'uRamp', 'uText', 'uShadow', 'uWin', 'uField']);
+  const texture = unit => {
+    const tex = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex);
+    for (const [a, b] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, a, b);
+    return tex;
+  };
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
   const layers = ['uText', 'uShadow', 'uWin'].map((name, i) => {
     const c = document.createElement('canvas');
-    gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-    for (const [a, b] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, a, b);
-    gl.uniform1i(u[name], i);
-    return { c, x: c.getContext('2d') };
+    texture(i); gl.uniform1i(u[name], i);
+    return { c, x: c.getContext('2d'), used: true, stale: true };
   });
+  const fieldTex = texture(3), fbo = gl.createFramebuffer();
+  let fw, fh;
+  gl.uniform1i(u.uField, 3);
   const [text, shadow, win] = layers;
-  let x = text.x, W, H, k, tall, ox, oy, foot = 0, drift = 0, data, s, avatar, ink, cards = [], starts = [], duration = 1;
+  let x = text.x, W, H, k, tall, boxes, ox, oy, foot = 0, drift = 0, data, s, avatar, ink, cards = [], starts = [], duration = 1;
 
   // Whatever fn draws becomes a window onto the glow instead of ink.
-  const glow = fn => { x = win.x; fn(); x = text.x; };
+  const glow = fn => { win.used = true; x = win.x; fn(); x = text.x; };
   function setFont(face, size, str, maxW) {
     const at = z => (x.font = FACES[face].replace('1px', `${z}px`));
     at(size);
@@ -123,16 +134,16 @@ export function createPlayer(canvas) {
     });
     x.restore();
   }
-  function face(b, t, round) {
+  function face(b, t, round, img = avatar, name = data.login) {
     const z = Math.min(b.w, b.h) * (0.86 + 0.14 * ease(t, 0, 0.8)), px = b.x + (b.w - z) / 2, py = b.y + (b.h - z) / 2;
     x.save(); x.beginPath();
     if (round) x.arc(px + z / 2, py + z / 2, z / 2, 0, 7); else x.rect(px, py, z, z);
     x.clip();
-    if (avatar) x.drawImage(avatar, px, py, z, z);
+    if (img) x.drawImage(img, px, py, z, z);
     else {
       x.fillStyle = ink; x.fillRect(px, py, z, z);
       setFont('bric', z * 0.6); x.fillStyle = '#1f1f1f'; x.textAlign = 'center'; x.textBaseline = 'middle';
-      x.fillText(data.login[0].toUpperCase(), px + z / 2, py + z / 2);
+      x.fillText(name[0].toUpperCase(), px + z / 2, py + z / 2);
     }
     x.restore();
   }
@@ -187,7 +198,7 @@ export function createPlayer(canvas) {
       word(`${s.status[0]}, ${data.year}`, l, top + h * 0.535, w * 0.06, 'body', 'left', w * 0.78);
       rated.stats.forEach(([name, n], i) => {
         const px = l + (i % 2) * w * 0.41, py = top + h * (0.665 + (i >> 1) * 0.115);
-        word(String(Math.round(n * ease(t, 0.8 + i * 0.08, 1))), px, py, w * 0.12, 'anton', 'left', w * 0.15);
+        word(n === null ? '?' : String(Math.round(n * ease(t, 0.8 + i * 0.08, 1))), px, py, w * 0.12, 'anton', 'left', w * 0.15);
         word(name, px + w * 0.145, py, w * 0.062, 'body', 'left', w * 0.22);
       });
     });
@@ -215,7 +226,7 @@ export function createPlayer(canvas) {
   // draw gets the hero box, the info box and the time within the card.
   function build() {
     const times = s.bestDay[1] / (s.total / s.active), L = data.languages, R = data.topRepos, O = data.openSource, ask = quizzes(s, L, data.languageBasis);
-    const won = rewards(s, data), stickers = tags(s, data), rated = rating(s, data), [city, lat, lon, vibe, why] = place(s, data);
+    const won = rewards(s, data), stickers = tags(s, data), rated = rating(s, data), [city, lat, lon, vibe, why] = place(s, data), pal = twin(s, data, TWINS);
     const years = (data.history || []).filter(([y]) => y <= data.year).map(([y, n]) => [y, y === data.year ? s.total : n]);
     const past = years.slice(Math.max(0, years.findIndex(y => y[1]))), top = past.reduce((m, y) => (y[1] > m[1] ? y : m), [0, 0]);
     return [
@@ -326,6 +337,19 @@ export function createPlayer(canvas) {
         globe(a, lat, lon, t);
         stack(b, [['If your code were a place', 56], [city, 230, 'unb', 10], [vibe, 64, 'bric', 20], [why, 40, 'body', 16]], 0.8, t);
       } },
+      { len: 5.5, look: 'ember', kind: 4, mask: 0, draw(a, b, t) {
+        // Two faces slide in from the sides and overlap.
+        const z = Math.min(a.w * 0.56, a.h * 0.8), e = ease(t, 0.1, 1.2), cy = a.y + a.h / 2, mid = a.x + a.w / 2;
+        for (const [side, img, name] of [[1, data.twinFace, pal.name], [-1, avatar, data.login]]) {
+          const cx = mid + side * (z * 0.39 + (1 - e) * a.w * 0.5);
+          x.globalAlpha = e;
+          glow(() => { x.globalAlpha = e; x.fillStyle = ink; medal(cx, cy, z * 0.56, 12, 0.05, t * 0.12 * side); x.globalAlpha = 1; });
+          face({ x: cx - z * 0.46, y: cy - z * 0.46, w: z * 0.92, h: z * 0.92 }, 9, true, img, name);
+          x.globalAlpha = 1;
+        }
+        stack(b, [['Your code twin', 56], ...pal.name.split(' ').map(w => [w, 150, 'bric']), [`${pal.match}% match on how you both work`, 48, 'body', 10],
+          ...pal.rows.slice(0, 3).map(([h, me, them], i) => [`${h}: you ${me}%, them ${them}%`, 44, 'body', i ? 8 : 28])], 0.5, t);
+      } },
       { len: 5.5, quiz: { q: 'Guess your dev card', options: ['Bronze', 'Silver', 'Gold', 'Holo'], answer: rated.tier }, look: 'thermal', kind: 3, mask: 0, draw(a, b, t) {
         const U = span(a, b);
         if (tall) {
@@ -399,12 +423,18 @@ export function createPlayer(canvas) {
     resize(w, h, bottom = 0) {
       W = canvas.width = w; H = canvas.height = h;
       for (const l of [text, win]) { l.c.width = w; l.c.height = h; }
+      for (const l of layers) l.stale = true;
+      fw = Math.ceil(w / 4); fh = Math.ceil(h / 4);
+      gl.activeTexture(gl.TEXTURE3); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, fw, fh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, fieldTex, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       shadow.c.width = w >> 3; shadow.c.height = h >> 3;
       tall = h > w; foot = bottom;
-      const [lw, lh] = tall ? [1080, 1920] : [1920, 1080];
-      k = Math.min(w / lw, (h - bottom) / lh);
+      // A live phone screen is filled edge to edge with bigger type. Saved files keep the exact 9:16 frame.
+      const phone = tall && bottom > 0, lw = phone ? 960 : tall ? 1080 : 1920, least = phone ? 1800 : tall ? 1920 : 1080;
+      k = Math.min(w / lw, (h - bottom) / least);
+      const lh = phone ? (h - bottom) / k : least, [side, top, gap, end] = phone ? [48, 100, 60, 40] : [80, 130, 80, 110], bh = (lh - top - gap - end) / 2;
+      boxes = tall ? [[side, top, lw - 2 * side, bh], [side, top + bh + gap, lw - 2 * side, bh]] : [[90, 140, 800, 800], [1030, 140, 800, 800]];
       ox = (w - lw * k) / 2; oy = (h - bottom - lh * k) / 2;
-      gl.viewport(0, 0, w, h);
     },
     // Pure function of time: nothing here depends on the previous frame.
     draw(time) {
@@ -414,22 +444,25 @@ export function createPlayer(canvas) {
       this.render(card, t, time, fade, i + t / card.len, cards.length);
     },
     // The glow alone, in card i's colours, behind the opening, quiz and end screens.
-    ambient(time, i) { this.render({ look: i == null ? 'thermal' : cards[i].look, kind: 0, mask: 3, draw() {} }, 0, time, 1, 0, 0); },
+    ambient(time, i) { this.render({ look: i == null ? 'thermal' : cards[i].look, kind: 0, mask: 3, draw: null }, 0, time, 1, 0, 0); },
     render(card, t, time, fade, progress, total) {
       const look = LOOKS[card.look];
-      const boxes = tall ? [[80, 130, 920, 800], [80, 1010, 920, 800]] : [[90, 140, 800, 800], [1030, 140, 800, 800]];
-      const [a, b] = (card.flip ? boxes.reverse() : boxes).map(([bx, by, w, h]) => ({ x: ox + bx * k, y: oy + by * k, w: w * k, h: h * k }));
+      const [a, b] = (card.flip ? [boxes[1], boxes[0]] : boxes).map(([bx, by, w, h]) => ({ x: ox + bx * k, y: oy + by * k, w: w * k, h: h * k }));
       ink = look.ink;
-      text.x.clearRect(0, 0, W, H); win.x.clearRect(0, 0, W, H);
-      card.draw(a, b, t);
+      // A layer is cleared and uploaded only when it has ink now or had some on the last frame.
+      for (const l of layers) { l.stale ||= l.used; l.used = l !== win && !!card.draw; if (l.stale) l.x.clearRect(0, 0, l.c.width, l.c.height); }
+      card.draw?.(a, b, t);
       // Only the blurred shadow lands on the small canvas; the words themselves are drawn off its left edge.
       const { c, x: sx } = shadow;
-      sx.clearRect(0, 0, c.width, c.height);
       sx.shadowColor = '#000'; sx.shadowOffsetX = c.width * 2; sx.shadowBlur = 12 * k;
-      for (let n = 0; n < 2; n++) sx.drawImage(text.c, -c.width * 2, 0, c.width, c.height);
-      layers.forEach((l, n) => { gl.activeTexture(gl.TEXTURE0 + n); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, l.c); });
-      gl.uniform2f(u.uRes, W, H); gl.uniform1f(u.uT, (time + drift) * 1.4 + 4); gl.uniform1i(u.uKind, card.kind); gl.uniform1i(u.uMask, card.mask);
-      gl.uniform1f(u.uFlip, card.flip ? -1 : 1); gl.uniform1f(u.uFade, fade); gl.uniform1f(u.uCount, total); gl.uniform1f(u.uFoot, foot); gl.uniform1f(u.uProg, progress);
+      if (card.draw) for (let n = 0; n < 2; n++) sx.drawImage(text.c, -c.width * 2, 0, c.width, c.height);
+      layers.forEach((l, n) => { if (!l.used && !l.stale) return; l.stale = false; gl.activeTexture(gl.TEXTURE0 + n); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, l.c); });
+      gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, null); // never sample the texture being drawn
+      gl.useProgram(fu.prog); gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, fw, fh);
+      gl.uniform2f(fu.uRes, fw, fh); gl.uniform1f(fu.uT, (time + drift) * 1.4 + 4); gl.uniform1i(fu.uKind, card.kind); gl.uniform1i(fu.uMask, card.mask); gl.uniform1f(fu.uFlip, card.flip ? -1 : 1);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.useProgram(u.prog); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.bindTexture(gl.TEXTURE_2D, fieldTex);
+      gl.uniform2f(u.uRes, W, H); gl.uniform1f(u.uFade, fade); gl.uniform1f(u.uCount, total); gl.uniform1f(u.uFoot, foot); gl.uniform1f(u.uProg, progress);
       gl.uniform1f(u.uFrame, Math.floor((time + drift) * 30 + 1e-6)); gl.uniform3fv(u.uRamp, look.ramp);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     },

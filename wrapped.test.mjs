@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { stats } from './docs/stats.js';
-import { comeback, place, rating, rewards, tags } from './docs/rewards.js';
+import { habits, comeback, place, rating, rewards, tags, twin } from './docs/rewards.js';
 import { quizzes } from './docs/quiz.js';
 import { inYear } from './docs/github.js';
 import handler, { parseCalendar } from './api/wrapped.js';
@@ -67,14 +67,35 @@ test('rewards, tags and rating hold for tiny and huge years', () => {
   assert.equal(comeback([['', 0], ['', 1], ['', 0], ['', 0], ['', 3], ['', 0]]), 2);
   for (const n of [0, 900]) {
     const days = Array.from({ length: 365 }, (_, i) => [new Date(Date.UTC(2025, 0, 1 + i)).toISOString().slice(0, 10), i === 40 ? 1 : n]);
-    const data = { days, languages: n ? [1, 2, 3, 4, 5].map(i => ({ name: `L${i}`, share: 0.2 })) : [], openSource: n ? { prs: 900, repos: 5, biggest: null } : null };
+    const data = { year: 2025, history: n ? Array.from({ length: 12 }, (_, i) => [2014 + i, 9000]) : [[2025, 1]], factors: n ? { followers: 1e5, stars: 2e5, reviews: 900 } : { followers: 0, stars: 0, reviews: 0 }, days, languages: n ? [1, 2, 3, 4, 5].map(i => ({ name: `L${i}`, share: 0.2 })) : [], openSource: n ? { prs: 900, repos: 5, biggest: null } : null };
     const s = stats(days), r = rating(s, data);
-    for (const v of [r.score, ...r.stats.map(x => x[1])]) assert.ok(v >= 40 && v <= 99);
+    for (const v of [r.score, ...r.stats.map(x => x[1]).filter(v => v !== null)]) assert.ok(v >= 30 && v <= 99);
     assert.equal(r.tier, n ? 'Holo' : 'Bronze');
     assert.ok(rewards(s, data).length >= 1 && rewards(s, data).length <= 6);
     assert.equal(place(s, data)[0], n ? 'Tokyo' : 'Lisbon');
     assert.ok(tags(s, data).length >= 1 && tags(s, data).every(t => typeof t === 'string'));
   }
+});
+
+test('a top rating has to be earned, on more than contributions', () => {
+  const rate = (perDay, every, more) => {
+    const days = Array.from({ length: 365 }, (_, i) => [new Date(Date.UTC(2025, 0, 1 + i)).toISOString().slice(0, 10), i % every ? 0 : perDay]);
+    return rating(stats(days), { year: 2025, days, languages: Array(5).fill({ name: 'C', share: 0.2 }), history: [[2025, 500]], ...more });
+  };
+  const low = { openSource: null, factors: { followers: 3, stars: 2, reviews: 0 } }, high = { openSource: { prs: 900 }, factors: { followers: 50000, stars: 90000, reviews: 400 } };
+  assert.ok(rate(3, 3, low).score < 62, 'casual year is Bronze');
+  assert.ok(rate(60, 1, low).score < 90, 'contributions alone are not Holo');
+  assert.ok(rate(10, 2, high).score > rate(10, 2, low).score, 'impact and teamwork count');
+  const unknown = rate(10, 2, { openSource: null, factors: { followers: null, stars: null, reviews: null } });
+  assert.deepEqual(unknown.stats.filter(x => x[1] === null).map(x => x[0]), ['Teamwork', 'Impact']);
+  assert.ok(Number.isFinite(unknown.score));
+});
+
+test('twin finds the closest habits and never yourself', () => {
+  const days = Array.from({ length: 365 }, (_, i) => [new Date(Date.UTC(2025, 0, 1 + i)).toISOString().slice(0, 10), i % 3 ? 0 : 1 + i % 5]);
+  const s = stats(days), mine = habits(s, days), people = [['Me', 'Me', 1, mine], ['far', 'Far', 2, mine.map(v => 1 - v)], ['near', 'Near', 3, mine.map(v => v + 0.02)]];
+  assert.equal(twin(s, { login: 'me', days }, people).login, 'near');
+  assert.equal(twin(s, { login: 'me', days }, people).match, 98);
 });
 
 test('status picks the label the numbers support', () => {

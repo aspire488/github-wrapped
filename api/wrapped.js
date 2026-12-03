@@ -46,6 +46,7 @@ async function viaGraphql(login, year, token) {
     year, login: u.login, name: u.name, avatar: u.avatarUrl, since: Number(u.createdAt.slice(0, 4)),
     languages: shares(langs), languageBasis: 'commits',
     topRepos: repos.slice(0, 5).map(x => ({ name: x.repository.nameWithOwner, commits: x.contributions.totalCount })),
+    prs: outside.reduce((n, x) => n + x.contributions.totalCount, 0),
     openSource: star && {
       prs: outside.reduce((n, x) => n + x.contributions.totalCount, 0), repos: outside.length,
       biggest: { name: star.repository.nameWithOwner, stars: star.repository.stargazerCount },
@@ -78,7 +79,7 @@ export default async function handler(req, res) {
     res.setHeader('Cache-Control', cache);
     res.end(JSON.stringify(body));
   };
-  // Not JSON on purpose: the page then uses its snapshot and the visitor's own GitHub quota.
+  // Not JSON on purpose: the page then uses the visitor's own GitHub quota.
   const unavailable = status => { res.statusCode = status; res.setHeader('Content-Type', 'text/plain'); res.setHeader('Cache-Control', 'no-store'); res.end('Unavailable'); };
   if (!USER.test(login)) return send(400, { error: 'That is not a valid GitHub username.' });
   // One year of slack: it can already be January where the visitor is.

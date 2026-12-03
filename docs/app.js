@@ -1,11 +1,15 @@
 import { createPlayer, loadAvatar, loadFonts } from './player.js';
-import { calendar, fromBrowser, history as pastYears, inYear, thisYear } from './github.js';
+import { factors, fromBrowser, history as pastYears, inYear, thisYear } from './github.js';
+import { stats } from './stats.js';
+import { twin } from './rewards.js';
+import { TWINS } from './twins.js';
 import { exportVideo } from './export.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('stage');
-const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let still = matchMedia('(prefers-reduced-motion: reduce)').matches; // pressing Play overrides it
 const coarse = matchMedia('(pointer: coarse)').matches;
+let side = 1080, gaps = []; // preview short side in pixels, and recent frame times
 let player, login, year, since, file, worn, scene = 'ask', glow = null;
 let time = 0, playing = false, last = 0, busy = false, loading = false, answers = new Map(), opened = false, drift = 0;
 
@@ -41,19 +45,26 @@ function loop(now) {
       const i = player.cardAt(time);
       // The gift stays shut until it is tapped.
       if (!opened && player.hold(i)) time = Math.min(time, player.start(i) + player.hold(i));
-      $('hint').hidden = !waiting();
+      $('hint').textContent = 'Tap to unwrap'; $('hint').hidden = !waiting();
       if (time >= player.duration) end(true);
       else if (i !== before && unanswered(i)) ask(i);
     }
     paint();
+    // A slow device gets fewer pixels, never fewer frames.
+    // Only a device that cannot keep up gets fewer pixels. The median ignores a stray stall.
+    if (gaps.push(now - last) === 60) {
+      const typical = gaps.sort((a, b) => a - b)[30];
+      gaps = [];
+      if (typical > 24 && side > 720) { side = Math.max(720, side * 0.8); fit(); }
+    }
   }
   last = now;
   requestAnimationFrame(loop);
 }
-// The preview fills the window. Phones draw fewer pixels to stay smooth; saved files are always full size.
+// The preview fills the window. Every device starts at full sharpness; saved files are always full size.
 function fit() {
   if (busy) return;
-  const w = innerWidth, h = innerHeight, scale = Math.min(devicePixelRatio, (coarse ? 720 : 1080) / Math.min(w, h));
+  const w = innerWidth, h = innerHeight, scale = Math.min(devicePixelRatio, side / Math.min(w, h));
   player.resize(Math.round(w * scale), Math.round(h * scale), scene === 'story' ? Math.round($('story').querySelector('footer').offsetHeight * scale) : 0);
   paint();
 }
@@ -114,13 +125,8 @@ async function fetchUser(name, y) {
     if (!r.ok) throw new Error(body.error);
     return body;
   }
-  // No server route, or it cannot answer: use a saved snapshot, else public sources.
-  const saved = await fetch(`data/${encodeURIComponent(name.toLowerCase())}-${y}.json`);
-  if (!saved.ok) return fromBrowser(name, y);
-  const data = await saved.json();
-  // The snapshot's calendar stops on the day it was made, so this year's is read live.
-  if (y === thisYear()) data.days = await calendar(name, y).catch(() => data.days);
-  return data;
+  // No server route, or it cannot answer: use public sources.
+  return fromBrowser(name, y);
 }
 
 async function make(name, y, msg) {
@@ -128,14 +134,16 @@ async function make(name, y, msg) {
   if (!/^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i.test(name)) { msg.textContent = 'Type a GitHub username: letters, numbers and single hyphens.'; return $('user').focus(); }
   loading = true; msg.textContent = `Reading ${name}’s ${y}`;
   try {
-    const [data, past] = await Promise.all([fetchUser(name, y), pastYears(name)]);
-    data.history = past;
+    const [data, past, signals] = await Promise.all([fetchUser(name, y), pastYears(name), factors(name, y)]);
+    data.history = past; data.factors = signals;
     data.days = inYear(data.days, y);
     const active = past.findLast(([p, n]) => p < y && n);
     // The year picker comes after a story, so a quiet year at the opening would be a dead end.
     if (!data.days.some(d => d[1]) && active && msg === $('msg')) { loading = false; return make(name, active[0], msg); }
     if (!data.days.some(d => d[1])) throw new Error(`${data.login} has no public contributions in ${y}.`);
-    const [avatar] = await Promise.all([loadAvatar(data.avatar), loadFonts().catch(() => {})]);
+    const pal = twin(stats(data.days), data, TWINS);
+    const [avatar, twinFace] = await Promise.all([loadAvatar(data.avatar), loadAvatar(`https://avatars.githubusercontent.com/u/${pal.id}?s=460`), loadFonts().catch(() => {})]);
+    data.twinFace = twinFace;
     const s = player.load(data, avatar);
     login = data.login; year = y; since = data.since || 2008; file = null; answers = new Map(); opened = false; player.drift = drift = 0;
     time = still ? player.settled(0) : 0;
@@ -144,8 +152,16 @@ async function make(name, y, msg) {
     canvas.setAttribute('aria-label', `${login} in ${year}: ${s.total.toLocaleString('en-US')} contributions, longest streak ${s.streak.n} days, ${s.status[0]}.`);
     msg.textContent = '';
     show('story'); setPlaying(!still); $('next').focus({ focusVisible: false });
+    $('hint').textContent = still ? 'Reduced motion is on. Press Play to animate.' : 'Tap to unwrap'; $('hint').hidden = !still;
+    countPlay();
   } catch (e) { msg.textContent = e instanceof TypeError ? 'GitHub could not be reached. Check your connection and try again.' : e.message; }
   loading = false;
+}
+
+// Adds one to the public count in the README. It sends no username, and copies of this site do not count.
+function countPlay() {
+  if (!['github-wrapped-red.vercel.app', 'aspire488.github.io'].includes(location.hostname)) return;
+  fetch('https://abacus.jasoncameron.dev/hit/aspire488-github-wrapped/stories', { credentials: 'omit', referrerPolicy: 'no-referrer' }).catch(() => {});
 }
 
 function step(by) {
@@ -185,7 +201,7 @@ const saveVideo = (shape, w, h) => save(w, h, async () => {
 $('form').addEventListener('submit', e => { e.preventDefault(); make($('user').value.trim().replace(/^@/, ''), thisYear(), $('msg')); });
 $('prev').addEventListener('click', () => step(-1));
 $('next').addEventListener('click', () => step(1));
-$('play').addEventListener('click', () => setPlaying(!playing));
+$('play').addEventListener('click', () => { still = false; $('hint').hidden = true; setPlaying(!playing); });
 $('video').addEventListener('click', () => { setPlaying(false); footer('sizes'); });
 $('back').addEventListener('click', () => footer('words'));
 $('done').addEventListener('click', () => footer('words'));
