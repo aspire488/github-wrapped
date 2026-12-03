@@ -13,7 +13,7 @@ Guess your stats. Meet your code twin. Unwrap a gift. Walk away with a dev card.
 
 ## Stories played
 
-<p align="center"><a href="https://abacus.jasoncameron.dev/get/aspire488-github-wrapped/stories"><img src="https://abacus.jasoncameron.dev/get/aspire488-github-wrapped/stories/shield?text=stories%20played&bgcolor=ff6f61&textcolor=ffffff&style=flat" alt="Live stories played counter"></a></p>
+<p align="center"><a href="https://abacus.jasoncameron.dev/get/aspire488-github-wrapped/stories"><img src="https://abacus.jasoncameron.dev/get/aspire488-github-wrapped/stories/shield?text=stories%20played&bgcolor=ff6f61&textcolor=ffffff&style=flat&v=20261203-17" alt="Live stories played counter"></a></p>
 
 <p align="center"><a href="https://abacus.jasoncameron.dev/get/aspire488-github-wrapped/stories">Open the live counter value (uncached JSON)</a></p>
 
