@@ -29,6 +29,16 @@ test('route rejects bad usernames before fetching', async () => {
   assert.equal(res.statusCode, 400);
 });
 
+test('without a token the route is not JSON, so the page falls back', async () => {
+  const kept = process.env.GITHUB_TOKEN; delete process.env.GITHUB_TOKEN;
+  const h = {}, res = { setHeader(k, v) { h[k] = v; }, end() {} };
+  await handler({ url: '/api/wrapped?user=a' }, res);
+  if (kept) process.env.GITHUB_TOKEN = kept;
+  assert.equal(res.statusCode, 501);
+  assert.equal(h['Content-Type'], 'text/plain');
+  assert.equal(h['Cache-Control'], 'no-store');
+});
+
 test('route rejects years GitHub never had', async () => {
   const res = { setHeader() {}, end() {} };
   for (const y of ['1999', '3000', 'abc']) { res.statusCode = 0; await handler({ url: `/api/wrapped?user=a&year=${y}` }, res); assert.equal(res.statusCode, 400); }

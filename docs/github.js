@@ -1,4 +1,4 @@
-// Everything that needs no token. Used by the server route and, on static hosting, by the browser.
+// Everything that needs no token, for when the server route is missing or cannot answer.
 export const shares = weights => {
   const total = Object.values(weights).reduce((a, b) => a + b, 0);
   return Object.entries(weights).sort((a, b) => b[1] - a[1]).slice(0, 5)
@@ -11,8 +11,8 @@ const localDate = d => new Date(d - d.getTimezoneOffset() * 60000).toISOString()
 export const inYear = (days, year, today = localDate(new Date())) => days.filter(([d]) => d.startsWith(`${year}-`) && d <= today);
 
 // days comes from the caller. If GitHub rate limits the rest, the calendar alone still makes a story.
-export async function publicProfile(login, year, days, get = fetch) {
-  const json = path => get(`https://api.github.com/${path}`).then(r => (r.ok ? r.json() : null)).catch(() => null);
+export async function publicProfile(login, year, days) {
+  const json = path => fetch(`https://api.github.com/${path}`).then(r => (r.ok ? r.json() : null)).catch(() => null);
   const prQuery = encodeURIComponent(`type:pr is:public author:${login} -user:${login} created:${year}-01-01..${year}-12-31`);
   const [user, repos, prs] = await Promise.all([
     json(`users/${login}`),

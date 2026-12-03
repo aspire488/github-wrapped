@@ -1,4 +1,4 @@
-import { inYear, publicProfile, shares } from '../docs/github.js';
+import { inYear, shares } from '../docs/github.js';
 
 // The latest date anywhere on Earth. The page trims to the viewer's own today.
 const latest = () => new Date(Date.now() + 14 * 3600e3).toISOString().slice(0, 10);
@@ -65,8 +65,8 @@ async function publicDays(login, year) {
 export async function wrapped(login, year, token) {
   const days = await publicDays(login, year);
   if (!days) return null;
-  if (token) try { const extra = await viaGraphql(login, year, token); if (extra) return { ...extra, days }; } catch (e) { console.error(e.message); }
-  return publicProfile(login, year, days, get);
+  const extra = await viaGraphql(login, year, token);
+  return extra && { ...extra, days };
 }
 
 export default async function handler(req, res) {
@@ -78,9 +78,12 @@ export default async function handler(req, res) {
     res.setHeader('Cache-Control', cache);
     res.end(JSON.stringify(body));
   };
+  // Not JSON on purpose: the page then uses its snapshot and the visitor's own GitHub quota.
+  const unavailable = status => { res.statusCode = status; res.setHeader('Content-Type', 'text/plain'); res.setHeader('Cache-Control', 'no-store'); res.end('Unavailable'); };
   if (!USER.test(login)) return send(400, { error: 'That is not a valid GitHub username.' });
   // One year of slack: it can already be January where the visitor is.
   if (!Number.isInteger(year) || year < 2008 || year > now + 1) return send(400, { error: 'That year is not available.' });
+  if (!process.env.GITHUB_TOKEN) return unavailable(501);
   try {
     const data = await wrapped(login, year, process.env.GITHUB_TOKEN);
     if (!data) return send(404, { error: `GitHub has no user called ${login}.` });
@@ -88,6 +91,6 @@ export default async function handler(req, res) {
     send(200, data, `public, s-maxage=${year < now ? 86400 : 3600}`);
   } catch (e) {
     console.error(e.message);
-    send(502, { error: 'GitHub did not answer. Try again in a minute.' });
+    unavailable(502);
   }
 }

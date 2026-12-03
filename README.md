@@ -10,7 +10,7 @@ Link straight to anyone with `?u=USERNAME&y=YEAR`. The year defaults to the curr
 
 The page tries these in order:
 
-1. `api/wrapped?user=NAME&year=YEAR`, a server route (Vercel). With a `GITHUB_TOKEN` it adds top repos by commits, languages by commits and the most starred repo you sent a pull request to. Without one it reads public pages.
+1. `api/wrapped?user=NAME&year=YEAR`, a server route (Vercel). It needs a `GITHUB_TOKEN`, and adds top repos by commits, languages by commits and the most starred repo you sent a pull request to. Without a token, or if GitHub fails, the page moves on to 2 and 3.
 2. `docs/data/NAME-YEAR.json`, a saved snapshot. Make one with `GITHUB_TOKEN=... node snapshot.mjs NAME YEAR`, using a token with no scopes. Private repos are left out and the calendar always comes from the public page. For the current year the calendar is still read live, so it ends on the day you look.
 3. In the browser: the calendar and yearly totals from [github-contributions-api](https://github.com/grubersjoe/github-contributions-api), a third party service that receives the username, and the rest from GitHub's public API. GitHub limits that to 60 requests an hour per visitor. Past the limit the story still works, with fewer cards.
 

@@ -114,7 +114,7 @@ async function fetchUser(name, y) {
     if (!r.ok) throw new Error(body.error);
     return body;
   }
-  // Static hosting has no server route: use a saved snapshot, else public sources.
+  // No server route, or it cannot answer: use a saved snapshot, else public sources.
   const saved = await fetch(`data/${encodeURIComponent(name.toLowerCase())}-${y}.json`);
   if (!saved.ok) return fromBrowser(name, y);
   const data = await saved.json();
@@ -131,6 +131,9 @@ async function make(name, y, msg) {
     const [data, past] = await Promise.all([fetchUser(name, y), pastYears(name)]);
     data.history = past;
     data.days = inYear(data.days, y);
+    const active = past.findLast(([p, n]) => p < y && n);
+    // The year picker comes after a story, so a quiet year at the opening would be a dead end.
+    if (!data.days.some(d => d[1]) && active && msg === $('msg')) { loading = false; return make(name, active[0], msg); }
     if (!data.days.some(d => d[1])) throw new Error(`${data.login} has no public contributions in ${y}.`);
     const [avatar] = await Promise.all([loadAvatar(data.avatar), loadFonts().catch(() => {})]);
     const s = player.load(data, avatar);
