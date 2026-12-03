@@ -169,10 +169,23 @@ async function make(name, y, msg) {
   loading = false;
 }
 
-// Adds one to the public count in the README. It sends no username, and copies of this site do not count.
+// Adds one to the public story-play count. No username or GitHub data is sent.
 function countPlay() {
-  if (!['github-wrapped-red.vercel.app', 'aspire488.github.io'].includes(location.hostname)) return;
-  fetch('https://abacus.jasoncameron.dev/hit/aspire488-github-wrapped/stories', { credentials: 'omit', referrerPolicy: 'no-referrer' }).catch(() => {});
+  // Do not count local development runs. Production domains and preview deployments count.
+  if (['localhost', '127.0.0.1', '::1'].includes(location.hostname)) return;
+  fetch('https://abacus.jasoncameron.dev/hit/aspire488-github-wrapped/stories', {
+    method: 'GET',
+    mode: 'cors',
+    cache: 'no-store',
+    credentials: 'omit',
+    referrerPolicy: 'no-referrer',
+    keepalive: true
+  }).then(response => {
+    if (!response.ok) throw new Error(`Abacus returned HTTP ${response.status}`);
+    return response.json();
+  }).then(data => {
+    if (!Number.isFinite(data.value)) throw new Error('Abacus returned an invalid counter value');
+  }).catch(error => console.warn('[GitHub Wrapped] Story counter failed:', error));
 }
 
 function step(by) {
