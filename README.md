@@ -9,7 +9,7 @@ Guess your stats. Meet your code twin. Unwrap a gift. Walk away with a dev card.
   <img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fabacus.jasoncameron.dev%2Fget%2Faspire488-github-wrapped%2Fstories&query=%24.value&label=stories%20played&color=ff6f61&style=for-the-badge&cacheSeconds=300" alt="Stories played so far, a live count">
 </p>
 
-<p align="center"><a href="https://github-wrapped-red.vercel.app"><img src="media/preview.webp" width="880" alt="Four moments from a story: the contribution count, the code twin, the dev card and the gift of rewards, all from Linus Torvalds. Click to play."></a></p>
+<p align="center"><a href="https://github-wrapped-red.vercel.app"><img src="media/preview.webp" width="880" alt="Four moments from a story: Squash the mascot says hello, the contribution count, the dev card and the goodbye, all from Linus Torvalds. Click to play."></a></p>
 
 Yours, theirs, anyone's. No sign-in. No install. Link straight to a story with `?u=USERNAME&y=YEAR`.
 
@@ -22,10 +22,10 @@ Yours, theirs, anyone's. No sign-in. No install. Link straight to a story with `
 Tap a card to play their 2026.
 
 <p align="center">
-  <a href="https://github-wrapped-red.vercel.app/?u=torvalds"><img src="media/torvalds.webp" width="30%" alt="Linus Torvalds: Gold 88, Marathoner. Play this year."></a>
-  <a href="https://github-wrapped-red.vercel.app/?u=karpathy"><img src="media/karpathy.webp" width="30%" alt="Andrej Karpathy: Silver 73, Fast starter. Play this year."></a>
-  <a href="https://github-wrapped-red.vercel.app/?u=ThePrimeagen"><img src="media/theprimeagen.webp" width="30%" alt="ThePrimeagen: Gold 89, Marathoner. Play this year."></a>
-  <a href="https://github-wrapped-red.vercel.app/?u=pewdiepie-archdaemon"><img src="media/pewdiepie.webp" width="30%" alt="PewDiePie: Silver 66, Sprinter. Play this year."></a>
+  <a href="https://github-wrapped-red.vercel.app/?u=torvalds"><img src="media/torvalds.webp" width="30%" alt="Linus Torvalds: Diamond 88, Marathoner. Play this year."></a>
+  <a href="https://github-wrapped-red.vercel.app/?u=karpathy"><img src="media/karpathy.webp" width="30%" alt="Andrej Karpathy: Platinum 73, Fast starter. Play this year."></a>
+  <a href="https://github-wrapped-red.vercel.app/?u=ThePrimeagen"><img src="media/theprimeagen.webp" width="30%" alt="ThePrimeagen: Diamond 89, Marathoner. Play this year."></a>
+  <a href="https://github-wrapped-red.vercel.app/?u=pewdiepie-archdaemon"><img src="media/pewdiepie.webp" width="30%" alt="PewDiePie: Gold 66, Sprinter. Play this year."></a>
   <a href="https://github-wrapped-red.vercel.app/?u=t3dotgg"><img src="media/t3dotgg.webp" width="30%" alt="Theo, t3dotgg: Holo 91, Marathoner. Play this year."></a>
   <a href="https://github-wrapped-red.vercel.app/?u=sindresorhus"><img src="media/sindresorhus.webp" width="30%" alt="Sindre Sorhus: Holo 92, Marathoner. Play this year."></a>
 </p>
@@ -36,27 +36,27 @@ Total, time machine, personality, tags, place, code twin, medals.
 
 **Linus Torvalds** · [play it](https://github-wrapped-red.vercel.app/?u=torvalds)
 
-<a href="https://github-wrapped-red.vercel.app/?u=torvalds"><img src="media/torvalds-screens.webp" width="100%" alt="Linus Torvalds, seven screens: 3,728 contributions, biggest year yet, Marathoner, Tokyo, code twin Simon Willison, plus tags and medals."></a>
+<a href="https://github-wrapped-red.vercel.app/?u=torvalds"><img src="media/torvalds-screens.webp" width="100%" alt="Linus Torvalds, seven screens: Squash says hello, 3,728 contributions, biggest year yet, Marathoner, code twin Simon Willison, medals, and a goodbye based on the score."></a>
 
 **Andrej Karpathy** · [play it](https://github-wrapped-red.vercel.app/?u=karpathy)
 
-<a href="https://github-wrapped-red.vercel.app/?u=karpathy"><img src="media/karpathy-screens.webp" width="100%" alt="Andrej Karpathy, seven screens: 362 contributions, biggest year 2024, Fast starter, Lisbon, code twin Dan Abramov, plus tags and medals."></a>
+<a href="https://github-wrapped-red.vercel.app/?u=karpathy"><img src="media/karpathy-screens.webp" width="100%" alt="Andrej Karpathy, seven screens: Squash says hello, 362 contributions, biggest year 2024, Fast starter, code twin Dan Abramov, medals, and a goodbye based on the score."></a>
 
 **ThePrimeagen** · [play it](https://github-wrapped-red.vercel.app/?u=ThePrimeagen)
 
-<a href="https://github-wrapped-red.vercel.app/?u=ThePrimeagen"><img src="media/theprimeagen-screens.webp" width="100%" alt="ThePrimeagen, seven screens: 8,424 contributions, biggest year yet, Marathoner, Tokyo, code twin George Hotz, plus tags and medals."></a>
+<a href="https://github-wrapped-red.vercel.app/?u=ThePrimeagen"><img src="media/theprimeagen-screens.webp" width="100%" alt="ThePrimeagen, seven screens: Squash says hello, 8,424 contributions, biggest year yet, Marathoner, code twin George Hotz, medals, and a goodbye based on the score."></a>
 
 **PewDiePie** · [play it](https://github-wrapped-red.vercel.app/?u=pewdiepie-archdaemon)
 
-<a href="https://github-wrapped-red.vercel.app/?u=pewdiepie-archdaemon"><img src="media/pewdiepie-screens.webp" width="100%" alt="PewDiePie, seven screens: 1,551 contributions, biggest year yet, Sprinter, Reykjavik, code twin Dan Abramov, plus tags and medals."></a>
+<a href="https://github-wrapped-red.vercel.app/?u=pewdiepie-archdaemon"><img src="media/pewdiepie-screens.webp" width="100%" alt="PewDiePie, seven screens: Squash says hello, 1,551 contributions, biggest year yet, Sprinter, code twin Dan Abramov, medals, and a goodbye based on the score."></a>
 
 **Theo, t3dotgg** · [play it](https://github-wrapped-red.vercel.app/?u=t3dotgg)
 
-<a href="https://github-wrapped-red.vercel.app/?u=t3dotgg"><img src="media/t3dotgg-screens.webp" width="100%" alt="Theo, t3dotgg, seven screens: 51,918 contributions, biggest year yet, Marathoner, Tokyo, code twin Sindre Sorhus, plus tags and medals."></a>
+<a href="https://github-wrapped-red.vercel.app/?u=t3dotgg"><img src="media/t3dotgg-screens.webp" width="100%" alt="Theo, t3dotgg, seven screens: Squash says hello, 51,918 contributions, biggest year yet, Marathoner, code twin Sindre Sorhus, medals, and a goodbye based on the score."></a>
 
 **Sindre Sorhus** · [play it](https://github-wrapped-red.vercel.app/?u=sindresorhus)
 
-<a href="https://github-wrapped-red.vercel.app/?u=sindresorhus"><img src="media/sindresorhus-screens.webp" width="100%" alt="Sindre Sorhus, seven screens: 6,351 contributions, biggest year yet, Marathoner, Tokyo, code twin DHH, plus tags and medals."></a>
+<a href="https://github-wrapped-red.vercel.app/?u=sindresorhus"><img src="media/sindresorhus-screens.webp" width="100%" alt="Sindre Sorhus, seven screens: Squash says hello, 6,351 contributions, biggest year yet, Marathoner, code twin DHH, medals, and a goodbye based on the score."></a>
 
 <sub>Made by this site from public GitHub data on December 3, 2026, so live numbers will have moved. Ratings measure public GitHub activity, not skill: <a href="#how-the-rating-works">how they work</a>. Nobody shown here is involved with or endorses this project.</sub>
 
@@ -75,7 +75,8 @@ Total, time machine, personality, tags, place, code twin, medals.
 | 4 guesses | how well do you know your own habits? |
 | A gift to unwrap | up to 6 medals, with confetti |
 | A personality | Marathoner, Late bloomer, Rare gem and five more |
-| A dev card | Bronze, Silver, Gold or Holo, earned from six different stats |
+| A dev card | 8 levels from Spark to Legend, earned from six different stats |
+| Squash, the mascot | Your loudest fan. Says hello, peeks over every card ("Deyumn. That much?!"), says oopsie when you guess wrong, cheers up quiet years and says goodbye based on your score |
 | A code twin | the famous developer who works most like you |
 | A place | Tokyo, Kyoto, Rio, Lisbon or Reykjavik |
 | A time machine | every year you've been on GitHub |
@@ -99,14 +100,20 @@ One formula for everyone. No allowlist, no special cases, no free 99s.
 3. The lowest stat is dropped, so one weak spot does not sink you.
 4. The rest are averaged by weight. That is the rating.
 
-**Holo** 90 and up · **Gold** 78 to 89 · **Silver** 62 to 77 · **Bronze** below 62
+Eight levels, each with its own card:
+
+<img src="media/levels.webp" width="100%" alt="The eight dev cards for a made up user: Spark, Bronze, Silver, Gold, Platinum, Diamond, Holo and Legend.">
+
+| Spark | Bronze | Silver | Gold | Platinum | Diamond | Holo | Legend |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| under 40 | 40 to 49 | 50 to 59 | 60 to 69 | 70 to 79 | 80 to 89 | 90 to 94 | 95 and up |
 
 Worked out on December 3, 2026:
 
 | | Output | Rhythm | Teamwork | Impact | Legacy | Range | Dropped | Rating |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Linus Torvalds | 82 | 90 | 38 | 99 | 98 | 44 | Teamwork | **88 Gold** |
-| Andrej Karpathy | 62 | 47 | 30 | 99 | 86 | 99 | Teamwork | **73 Silver** |
+| Linus Torvalds | 82 | 90 | 38 | 99 | 98 | 44 | Teamwork | **88 Diamond** |
+| Andrej Karpathy | 62 | 47 | 30 | 99 | 86 | 99 | Teamwork | **73 Platinum** |
 
 Linus: `(82×25 + 90×20 + 99×20 + 98×10 + 44×5) / 80 = 87.9`. Karpathy: `(62×25 + 47×20 + 99×20 + 86×10 + 99×5) / 80 = 72.8`.
 

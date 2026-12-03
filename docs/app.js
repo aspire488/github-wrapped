@@ -1,8 +1,10 @@
 import { createPlayer, loadAvatar, loadFonts } from './player.js';
 import { factors, fromBrowser, history as pastYears, inYear, thisYear } from './github.js';
 import { stats } from './stats.js';
-import { twin } from './rewards.js';
+import { activeYears, twin, yearShout } from './rewards.js';
 import { TWINS } from './twins.js';
+import { blob } from './blob.js';
+import { verdict } from './quiz.js';
 import { exportVideo } from './export.js';
 
 const $ = id => document.getElementById(id);
@@ -10,7 +12,7 @@ const canvas = $('stage');
 let still = matchMedia('(prefers-reduced-motion: reduce)').matches; // pressing Play overrides it
 const coarse = matchMedia('(pointer: coarse)').matches;
 let side = 1080, gaps = []; // preview short side in pixels, and recent frame times
-let player, login, year, since, file, worn, scene = 'ask', glow = null;
+let player, login, year, years = [], file, worn, scene = 'ask', glow = null;
 let time = 0, playing = false, last = 0, busy = false, loading = false, answers = new Map(), opened = false, drift = 0;
 
 // The same starburst as the status card.
@@ -82,6 +84,13 @@ function footer(part, text = '') {
   $('share').hidden = $('done').hidden || !file || !navigator.canShare?.({ files: [file] });
 }
 
+function react(mood) {
+  const c = $('blob'), css = getComputedStyle(c);
+  c.width = c.height = 240;
+  blob(c.getContext('2d'), 120, 120, 215, mood, css.getPropertyValue('--ink'), css.getPropertyValue('--base'));
+  c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop');
+}
+
 // A question stops the story just before the card that answers it.
 function ask(i) {
   setPlaying(false);
@@ -92,31 +101,33 @@ function ask(i) {
     answers.set(i, b.textContent === answer);
     b.classList.add('picked');
     for (const o of $('options').children) { o.disabled = true; o.classList.toggle('wrong', o.textContent !== answer); }
-    $('question').textContent = answers.get(i) ? 'You know yourself' : `It was ${answer}`;
+    $('question').textContent = verdict(player.quiz(i), b.textContent, answers.size - 1);
+    react(answers.get(i) ? 'happy' : 'oops');
     setTimeout(() => {
       time = still ? player.settled(i) : player.start(i);
       show('story'); setPlaying(!still); $('next').focus({ focusVisible: false });
-    }, 1600);
+    }, answers.get(i) ? 1800 : 3200); // a miss has more to read
   });
   show('quiz', i);
+  react('think');
   $('question').focus({ focusVisible: false });
 }
 function end(finished) {
   setPlaying(false);
   if (finished) time = player.duration;
   const right = [...answers.values()].filter(Boolean).length;
-  $('score').textContent = answers.size ? `You got ${right} of ${answers.size} right` : '';
+  $('score').textContent = answers.size ? `You got ${right} of ${answers.size} right. ${right === answers.size ? 'Bravo, you know you.' : right ? 'Not bad, mahn.' : 'You’re full of surprises.'}` : '';
   $('endMsg').textContent = '';
   $('replay').textContent = time >= player.duration ? 'Watch again' : 'Back to the story';
-  $('years').replaceChildren(...Array.from({ length: thisYear() - since + 1 }, (_, i) => {
-    const y = thisYear() - i, b = Object.assign(document.createElement('button'), { type: 'button', textContent: y });
-    if (y === year) b.setAttribute('aria-current', 'true');
-    b.addEventListener('click', () => make(login, y, $('endMsg')));
-    return b;
-  }));
+  $('years').replaceChildren(...years.map(([y, n]) => new Option(`${y}, ${n.toLocaleString('en-US')} contribution${n === 1 ? '' : 's'}`, y, false, y === year)));
+  $('endTitle').textContent = years.length > 1 ? 'Want to see another year?' : 'One year on the board';
+  $('pick').hidden = years.length < 2;
+  praise();
   show('end', player.cards - 1);
   $('endTitle').focus({ focusVisible: false });
 }
+
+const praise = () => { $('praise').textContent = yearShout(years, Number($('years').value), thisYear()); };
 
 async function fetchUser(name, y) {
   const r = await fetch(`api/wrapped?user=${encodeURIComponent(name)}&year=${y}`);
@@ -145,7 +156,7 @@ async function make(name, y, msg) {
     const [avatar, twinFace] = await Promise.all([loadAvatar(data.avatar), loadAvatar(`https://avatars.githubusercontent.com/u/${pal.id}?s=460`), loadFonts().catch(() => {})]);
     data.twinFace = twinFace;
     const s = player.load(data, avatar);
-    login = data.login; year = y; since = data.since || 2008; file = null; answers = new Map(); opened = false; player.drift = drift = 0;
+    login = data.login; year = y; years = activeYears(past, y, s.total); file = null; answers = new Map(); opened = false; player.drift = drift = 0;
     time = still ? player.settled(0) : 0;
     history.replaceState(null, '', `?u=${login}&y=${year}`);
     document.title = `${login}’s ${year} in code`;
@@ -223,6 +234,8 @@ $('replay').addEventListener('click', () => {
   if (time >= player.duration) { time = still ? player.settled(0) : 0; opened = false; }
   show('story'); setPlaying(!still);
 });
+$('years').addEventListener('change', praise);
+$('pick').addEventListener('submit', e => { e.preventDefault(); make(login, Number($('years').value), $('endMsg')); });
 $('other').addEventListener('click', () => {
   show('ask'); history.replaceState(null, '', location.pathname); document.title = 'Your commits have been talking';
   $('user').value = ''; $('user').focus();

@@ -1,7 +1,8 @@
 import { VERT, FIELD, FRAG } from './shader.js';
+import { blob } from './blob.js';
 import { stats } from './stats.js';
 import { quizzes } from './quiz.js';
-import { place, rating, rewards, tags, twin } from './rewards.js';
+import { goodbye, place, rating, rewards, shout, tags, tierQuiz, twin } from './rewards.js';
 import { TWINS } from './twins.js';
 
 const FADE = 0.3;
@@ -14,6 +15,13 @@ const LOOKS = Object.fromEntries(Object.entries({
   neon: ['#1f1f1f #4a1d7e #ff3d9a #ffb03a #fff3a0 #48e0b0', '#ffd25e'],
   lime: ['#c8f250 #4fdc8a #2cb8e8 #3c50ff #1a1260 #ff5ab0', '#10180a'],
   ice: ['#1f1f1f #123f70 #2c7cff #6ff0e0 #f4ffd0 #ff8a5c', '#9fe8ff'],
+  spark: ['#1f1f1f #2a3a5a #5a7aa8 #a8c4e0 #e8f2ff #40597a', '#b9cfe8'],
+  bronze: ['#1f1f1f #5a2c14 #b8622c #f0a060 #ffe0c0 #8a3c18', '#ffb27a'],
+  silver: ['#1f1f1f #4a5058 #8f99a6 #d5dce4 #ffffff #6f7986', '#e3e9ef'],
+  gold: ['#1f1f1f #6a4a08 #d89a14 #ffd84a #fff6c0 #a86a08', '#ffd84a'],
+  platinum: ['#1f1f1f #1a4a48 #3fa8a0 #a0e8dc #f4fffc #7ab8d8', '#a8efe2'],
+  diamond: ['#1f1f1f #14306a #2c6cff #6fc8ff #f0fbff #7a5cff', '#8fd4ff'],
+  legend: ['#1f1f1f #5a0a3a #ff2d6a #ff9a2c #fff0a0 #b02cff', '#ffc24a'],
   lilac: ['#c9b6ff #ff8ac8 #ff5a3c #ffc63c #1fa86a #123a30', '#1c1038'],
 }).map(([name, [ramp, ink]]) => [name, { ink, base: ramp.slice(0, 7), ramp: ramp.split(' ').flatMap(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255)) }]));
 const STICKERS = ['#cdf06a', '#ff6f61', '#9a8cff', '#d8f4ff', '#3cc4d0', '#ffd25e'];
@@ -191,7 +199,7 @@ export function createPlayer(canvas) {
       const word = (str, px, py, size, f, align, maxW) => { setFont(f, size, str, maxW); x.fillStyle = ink; x.textAlign = align; x.textBaseline = 'alphabetic'; x.fillText(str, px, py); };
       const l = -w * 0.39, top = -h / 2;
       word(String(rated.score), l, top + h * 0.235, w * 0.3, 'anton', 'left', w * 0.4);
-      word(rated.tier, l, top + h * 0.295, w * 0.08, 'bric', 'left', w * 0.36);
+      word(rated.tier, l, top + h * 0.295, w * 0.08, 'bric', 'left', w * 0.29);
       const z = w * 0.46;
       face({ x: w * 0.39 - z, y: top + h * 0.075, w: z, h: z }, 9, true);
       word(data.login, l, top + h * 0.48, w * 0.15, 'bric', 'left', w * 0.78);
@@ -220,7 +228,24 @@ export function createPlayer(canvas) {
     const [px, py, z] = at(lat, lon), d = r * 0.62 * ease(t, 1, 0.8);
     if (z > 0 && d > 1) { x.fillStyle = ink; x.beginPath(); x.arc(px, py, d / 2 + 8 * k, 0, 7); x.fill(); face({ x: px - d / 2, y: py - d / 2, w: d, h: d }, 9, true); }
   }
+  // p runs 0 to 1 as the sticker lands.
+  function sticker(str, px, py, z, p, colour, tilt, maxW, peek = 0) {
+    z = setFont('bric', z, str, maxW - z * 1.1);
+    const w = x.measureText(str).width + z * 1.1, h = z * 1.7;
+    x.save(); x.translate(px, py); x.rotate(tilt); x.scale(2.2 - 1.2 * p, 2.2 - 1.2 * p); x.globalAlpha = p;
+    // The mascot pops up from behind the sticker once it has landed.
+    if (peek) blob(x, w / 2 - 95 * k, -h / 2 + (60 - 92 * peek) * k, 130 * k, /Deyumn|\?!|human|ONE day/.test(str) ? 'wow' : 'happy', colour);
+    x.fillStyle = colour; x.beginPath(); x.roundRect(-w / 2, -h / 2, w, h, z * 0.3); x.fill();
+    x.fillStyle = '#1f1f1f'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(str, 0, z * 0.04); x.restore();
+  }
+  const slap = (b, str, colour, t, at = 1.7, tilt = -0.05) => { const p = clamp((t - at) / 0.2); if (p) sticker(str, b.x + b.w / 2, b.y + b.h - 20 * k, 68 * k, p, STICKERS[colour], tilt, b.w, ease(t, at + 0.25, 0.4)); };
   const inset = (b, n) => ({ x: b.x + n * k, y: b.y + n * k, w: b.w - 2 * n * k, h: b.h - 2 * n * k });
+
+  // The mascot alone on stage: it pops in, then bobs.
+  function mascot(b, t, mood) {
+    const p = ease(t, 0.1, 0.6), z = Math.min(b.w, b.h) * 0.78 * p;
+    if (z > 1) blob(x, b.x + b.w / 2, b.y + b.h / 2 + Math.sin(t * 3) * 18 * k, z, mood, ink);
+  }
 
   // kind: 0 thermal, 1 feathers, 2 curtains, 3 swirl, 4 ripples. mask: 0 windows only, 1 hero half, 2 edges.
   // draw gets the hero box, the info box and the time within the card.
@@ -229,13 +254,20 @@ export function createPlayer(canvas) {
     const won = rewards(s, data), stickers = tags(s, data), rated = rating(s, data), [city, lat, lon, vibe, why] = place(s, data), pal = twin(s, data, TWINS);
     const years = (data.history || []).filter(([y]) => y <= data.year).map(([y, n]) => [y, y === data.year ? s.total : n]);
     const past = years.slice(Math.max(0, years.findIndex(y => y[1]))), top = past.reduce((m, y) => (y[1] > m[1] ? y : m), [0, 0]);
+    const [bye, ...lines] = goodbye(rated.score);
     return [
+      { len: 3.8, look: 'thermal', kind: 0, mask: 2, draw(a, b, t) {
+        mascot(a, t, t < 1.2 ? 'think' : 'happy');
+        stack(b, [[`Hey ${data.login}!`, 150, 'bric'], ['I’m Squash, your loudest fan.', 54, 'body', 24], [`I counted every square of your ${data.year}.`, 54, 'body', 12], ['Ready? Let’s unwrap it.', 54, 'body', 12]], 0.5, t);
+      } },
       { len: 4, look: 'thermal', kind: 0, mask: 1, draw(a, b, t) {
         face(inset(a, 40), t, true);
+        slap(a, shout('intro', s.total), 0, t, 1.4);
         stack(b, [[data.login, 190, 'bric'], [`${data.year} in code`, 120, 'bric'], [`${date(data.days[0][0], full)} to ${date(data.days.at(-1)[0], full)}`, 40, 'body', 24]], 0.2, t);
       } },
       { len: 5, look: 'ember', kind: 3, mask: 0, draw(a, b, t) {
         glow(() => ticker(s.total, a, 'anton', 0.1, t));
+        slap(a, shout('total', s.total), 0, t);
         const offset = new Date(data.days[0][0] + 'T00:00:00Z').getUTCDay(), per = Math.max(27, Math.ceil((data.days.length + offset) / 14)), pitch = b.w / per;
         const top = b.y + (b.h - pitch * 15 - 160 * k) / 2 + 160 * k;
         put(s.total === 1 ? 'contribution' : 'contributions', b.x, top - 100 * k, 120 * k, 'bric', 0.5, t, { maxW: b.w });
@@ -251,6 +283,7 @@ export function createPlayer(canvas) {
       } },
       { len: 4, look: 'oil', kind: 1, mask: 2, draw(a, b, t) {
         ticker(s.bestDay[1], inset(a, 130), 'unb', 0.1, t);
+        slap(inset(a, 70), shout('day', s.bestDay[1]), 3, t, 1.7, 0.05);
         stack(inset(b, 100), [['Your biggest day was', 56], [date(s.bestDay[0], { month: 'long', day: 'numeric' }), 150, 'bric'], ...(times >= 1.5 ? [[`${times.toFixed(1)} times your usual active day`, 46, 'body', 24]] : [])], 0.5, t);
       } },
       { len: 4.5, look: 'lime', kind: 2, mask: 0, flip: true, draw(a, b, t) {
@@ -261,6 +294,7 @@ export function createPlayer(canvas) {
           put(date(key + '-01', { month: 'short' }), a.x + (i + 0.5) * bw, a.y + a.h - 10 * k, 32 * k, 'body', 0.3 + i * 0.07, t, { align: 'center', maxW: bw * 0.92 });
         });
         stack(b, [[date(s.bestMonth.key + '-01', { month: 'long' }), 200, 'syne'], ['was your month', 92, 'syne'], [`${count(s.bestMonth.n, 'contribution')}, best week from ${date(s.bestWeek.start)}`, 42, 'body', 30]], 0.2, t);
+        slap(b, shout('month', s.bestMonth.n), 1, t);
       } },
       { len: 4.5, quiz: ask.week, look: 'neon', kind: 4, mask: 0, draw(a, b, t) {
         const max = Math.max(...s.week), rh = a.h / 7, lw = 180 * k;
@@ -271,9 +305,11 @@ export function createPlayer(canvas) {
           put(fmt(n), a.x + a.w, y + rh * 0.65, rh * 0.44, 'gloock', at + 0.2, t, { align: 'right', alpha, maxW: 115 * k });
         });
         stack(b, [['You’re a', 110, 'gloock'], [`${DAYS[s.peak]} person`, 200, 'gloock'], [`${Math.round(s.week[s.peak] / s.total * 100)}% of your year happened on a ${DAYS[s.peak]}`, 42, 'body', 30]], 0.2, t);
+        slap(b, shout('weekday', s.week[s.peak] / s.total * 100), 2, t, 1.7, 0.04);
       } },
       { len: 4, quiz: ask.streak, look: 'lilac', kind: 0, mask: 0, draw(a, b, t) {
         glow(() => ticker(s.streak.n, a, 'anton', 0.1, t));
+        slap(a, shout('streak', s.streak.n), 1, t, 1.7, 0.04);
         stack(b, [[s.streak.n === 1 ? 'day in a row' : 'days in a row', 190, 'anton'], ['Your longest streak', 60, 'body', 16], [`${date(s.streak.start, full)} to ${date(s.streak.end, full)}`, 42, 'body', 8]], 0.4, t);
       } },
       L.length && { len: 4.5, quiz: ask.language, look: 'ice', kind: 3, mask: 0, draw(a, b, t) {
@@ -283,6 +319,7 @@ export function createPlayer(canvas) {
           ring(1, 'rgba(255,255,255,.07)');
           glow(() => ring(Math.max(0.004, l.share * ease(t, 0.2 + i * 0.15, 1.3)), ink));
         });
+        slap(a, shout('languages', L.length), 1, t);
         list(b, data.languageBasis === 'commits' ? 'Top languages, by commits' : 'Top languages, by repos', L.map(l => [l.name, `${Math.round(l.share * 100)}%`]), 0.3, t);
       } },
       R.length && { len: 4.5, look: 'thermal', kind: 1, mask: 1, flip: true, draw(a, b, t) {
@@ -297,6 +334,7 @@ export function createPlayer(canvas) {
       } },
       O && { len: 4.5, look: 'ember', kind: 1, mask: 0, draw(a, b, t) {
         glow(() => ticker(O.prs, a, 'unb', 0.1, t));
+        slap(a, shout('prs', O.prs), 4, t);
         stack(b, [[O.prs === 1 ? 'pull request' : 'pull requests', 150, 'unb'], [O.repos ? `to ${count(O.repos, 'repo')} you don’t own` : 'to repos you don’t own', 64, 'bric', 10],
           ...(O.biggest ? [['The biggest one', 40, 'body', 56], [short(O.biggest.name), 110, 'bric'], [count(O.biggest.stars, 'star'), 48, 'body', 4]] : [])], 0.4, t);
       } },
@@ -309,6 +347,7 @@ export function createPlayer(canvas) {
           put(String(y), px, a.y + a.h - 10 * k, 38 * k, 'body', at, t, { align: 'center', maxW: bw * 0.9 });
         });
         stack(b, [['Time machine', 56], [String(top[0]), 260, 'syne'], [top[0] === data.year ? 'your biggest year yet' : 'still your biggest year', 84, 'bric'], [`${count(past.reduce((n, y) => n + y[1], 0), 'contribution')} from ${past[0][0]} to ${data.year}`, 42, 'body', 30]], 0.2, t);
+        slap(b, shout('growth', s.total / top[1]), 2, t, 1.9, 0.04);
       } },
       { len: 4.5, look: 'oil', kind: 3, mask: 0, draw(a, b, t) {
         const cx = a.x + a.w / 2, cy = a.y + a.h / 2, big = Math.min(a.w, a.h) / 2 * (0.6 + 0.4 * ease(t, 0, 1)), z = big * 0.95;
@@ -318,6 +357,7 @@ export function createPlayer(canvas) {
           x.fillStyle = ink; x.fill();
         });
         face({ x: cx - z / 2, y: cy - z / 2, w: z, h: z }, 9, true);
+        slap(a, shout('self', s.active / data.days.length), 0, t, 1.7, 0.04);
         stack(b, [['Your coding personality', 56], ...s.status[0].split(' ').map(w => [w, 210, 'syne']), [s.status[2], 60, 'bric', 24], [s.status[1], 42, 'body', 10]], 0.3, t);
       } },
       { len: 4.5, look: 'neon', kind: 1, mask: 2, draw(a, b, t) {
@@ -326,15 +366,14 @@ export function createPlayer(canvas) {
         stickers.forEach((tag, i) => {
           const p = clamp((t - 0.5 - i * 0.28) / 0.22), col = tall ? 0 : i % 2, row = tall ? i : i >> 1;
           if (!p) return;
-          const z = setFont('bric', Math.min(86 * k, pitch * 0.46), tag, cw - 150 * k), w = x.measureText(tag).width + z * 1.1, h = z * 1.7;
+          const z = setFont('bric', Math.min(86 * k, pitch * 0.46), tag, cw - 150 * k), w = x.measureText(tag).width + z * 1.1;
           const slack = cw - w - 30 * k, px = U.x + col * cw + w / 2 + (tall ? slack * (i % 2) : 0), py = top + pitch * (row + 0.5);
-          x.save(); x.translate(px, py); x.rotate((rand(i + 3) - 0.5) * 0.16); x.scale(2.2 - 1.2 * p, 2.2 - 1.2 * p); x.globalAlpha = p;
-          x.fillStyle = STICKERS[i]; x.beginPath(); x.roundRect(-w / 2, -h / 2, w, h, z * 0.3); x.fill();
-          x.fillStyle = '#1f1f1f'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(tag, 0, z * 0.04); x.restore();
+          sticker(tag, px, py, z, p, STICKERS[i], (rand(i + 3) - 0.5) * 0.16, cw);
         });
       } },
       { len: 5, look: 'lilac', kind: 2, mask: 0, draw(a, b, t) {
         globe(a, lat, lon, t);
+        slap(a, 'Pack your bags', 1, t, 2.1);
         stack(b, [['If your code were a place', 56], [city, 230, 'unb', 10], [vibe, 64, 'bric', 20], [why, 40, 'body', 16]], 0.8, t);
       } },
       { len: 5.5, look: 'ember', kind: 4, mask: 0, draw(a, b, t) {
@@ -347,16 +386,19 @@ export function createPlayer(canvas) {
           face({ x: cx - z * 0.46, y: cy - z * 0.46, w: z * 0.92, h: z * 0.92 }, 9, true, img, name);
           x.globalAlpha = 1;
         }
+        slap(a, shout('twin', pal.match), 0, t, 1.5, 0.04);
         stack(b, [['Your code twin', 56], ...pal.name.split(' ').map(w => [w, 150, 'bric']), [`${pal.match}% match on how you both work`, 48, 'body', 10],
           ...pal.rows.slice(0, 3).map(([h, me, them], i) => [`${h}: you ${me}%, them ${them}%`, 44, 'body', i ? 8 : 28])], 0.5, t);
       } },
-      { len: 5.5, quiz: { q: 'Guess your dev card', options: ['Bronze', 'Silver', 'Gold', 'Holo'], answer: rated.tier }, look: 'thermal', kind: 3, mask: 0, draw(a, b, t) {
+      { len: 5.5, quiz: tierQuiz(rated), look: rated.tier === 'Holo' ? 'thermal' : rated.tier.toLowerCase(), kind: 3, mask: 0, draw(a, b, t) {
         const U = span(a, b);
         if (tall) {
           put('Your dev card', U.x + U.w / 2, U.y + 100 * k, 100 * k, 'bric', 0.1, t, { align: 'center' });
-          devCard({ x: U.x, y: U.y + 190 * k, w: U.w, h: U.h - 260 * k }, rated, t);
+          devCard({ x: U.x, y: U.y + 190 * k, w: U.w, h: U.h - 290 * k }, rated, t);
+          slap(U, shout('card', rated.score), 5, t, 2.2);
         } else {
           devCard(a, rated, t);
+          slap({ ...b, h: b.h * 0.8 }, shout('card', rated.score), 5, t, 2.2);
           stack(b, [['Your dev card', 110, 'bric'], [`${rated.tier}, rated ${rated.score} out of 99`, 60, 'body', 10]], 0.4, t);
         }
       } },
@@ -382,6 +424,7 @@ export function createPlayer(canvas) {
       } },
       { len: 6, look: 'thermal', kind: 4, mask: 1, draw(a, b, t) {
         face(inset(a, 70), t, false);
+        slap(inset(a, 50), shout('finale', s.total), 0, t, 1.8);
         const cw = (b.w - 40 * k) / 2, px = i => b.x + i * (cw + 40 * k);
         const cols = [['Top repos', R.map(r => short(r.name))], ['Top languages', L.map(l => l.name)]].filter(c => c[1].length);
         cols.forEach(([title, rows], i) => {
@@ -399,6 +442,10 @@ export function createPlayer(canvas) {
           put(v, px(i % 2), y + 68 * k, 68 * k, 'bric', 0.95 + i * 0.1, t, { maxW: cw });
         });
         put(`github.com/${data.login}`, b.x, b.y + b.h, 36 * k, 'body', 1.4, t, { maxW: b.w });
+      } },
+      { len: 5, look: 'thermal', kind: 0, mask: 2, draw(a, b, t) {
+        mascot(a, t, t < 1.4 && rated.score >= 70 ? 'wow' : 'happy');
+        stack(b, [[bye, 150, 'bric'], [lines[0], 54, 'body', 24], [lines[1], 54, 'body', 12], ['Love, Squash', 54, 'bric', 30]], 0.5, t);
       } },
     ].filter(Boolean);
   }

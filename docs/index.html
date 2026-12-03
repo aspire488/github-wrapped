@@ -55,15 +55,24 @@ h2{font-size:clamp(36px,7vw,80px);outline:0}
 #msg{min-height:48px;max-width:36em;text-wrap:pretty}
 small{font-size:14px;line-height:20px;max-width:40em;text-wrap:pretty}
 /* Answers are the same solid bars the charts use. */
+#say{display:flex;align-items:center;gap:24px}
+#blob{position:static;flex:none;width:112px;height:112px}
+#blob.pop{animation:pop .6s var(--curve)}
+@keyframes pop{from{transform:translateY(24px) scale(.6) rotate(-14deg)}}
+@media(prefers-reduced-motion:reduce){#blob.pop{animation:none}}
 #options{display:grid;gap:8px;max-width:640px}
 #options button{min-height:64px;padding:8px 24px;border-radius:14px;background:var(--ink);color:var(--base);text-align:left;font-size:30px;line-height:36px;font-weight:800;overflow-wrap:anywhere;transition:transform .5s var(--curve),opacity .5s var(--curve);transform-origin:left}
 #options button:hover:enabled{transform:scaleX(1.03)}
 #options button:active:enabled{transform:scaleX(.97)}
 #options .wrong{opacity:.4}
 #options .picked.wrong{text-decoration:line-through;text-decoration-thickness:4px}
-#years{display:flex;flex-wrap:wrap;gap:8px 32px;max-width:1000px}
-#years button{min-height:48px;font-size:clamp(36px,6vw,72px);line-height:1.05;font-weight:800;letter-spacing:-.02em}
-#years button:hover,#years [aria-current]{text-decoration:underline;text-decoration-thickness:4px;text-underline-offset:6px}
+#pick{display:flex;flex-wrap:wrap;gap:12px;max-width:640px}
+#years,#pick button{min-height:64px;padding:8px 24px;border-radius:14px;font-size:24px;line-height:32px;font-weight:800}
+#years{flex:1 1 260px;min-width:0;border:3px solid var(--ink);background:var(--base);color:var(--ink);font-family:inherit;cursor:pointer}
+#pick button{background:var(--ink);color:var(--base);transition:transform .5s var(--curve)}
+#pick button:hover{transform:scale(1.03)}
+#pick button:active{transform:scale(.97)}
+#praise{font-size:24px;line-height:32px;font-weight:800;text-wrap:balance}
 .words{display:flex;flex-wrap:wrap;gap:0 24px}
 .words button{min-height:48px}
 a{color:inherit}
@@ -77,8 +86,12 @@ h2{font-size:12vw}
 #user{font-size:36px}
 #go{width:88px}
 #options button{min-height:72px}
-#years{display:grid;grid-template-columns:repeat(3,auto);gap:8px 16px;justify-content:space-between}
-#years button{text-align:left}
+#say{flex-direction:column;align-items:flex-start;gap:16px}
+#blob{width:88px;height:88px}
+@media(max-height:700px){#say{gap:8px}#blob{width:56px;height:56px}#question{font-size:9vw}}
+@media(max-height:600px){#blob{display:none}}
+#pick button{flex:1 1 100%}
+#years{font-size:18px;padding:8px 16px}
 }
 @media(max-width:380px){footer{font-size:14px;gap:8px}}
 @media(max-height:500px){.screen{padding-block:32px;gap:12px}h1,h2{font-size:36px}#options{grid-template-columns:1fr 1fr}#options button{min-height:48px;font-size:20px;line-height:28px}}
@@ -109,13 +122,14 @@ h2{font-size:12vw}
 </footer>
 </section>
 <section class="screen" id="quiz" hidden>
-<h2 id="question" role="status" tabindex="-1"></h2>
+<div id="say"><canvas id="blob" aria-hidden="true"></canvas><h2 id="question" role="status" tabindex="-1"></h2></div>
 <div id="options"></div>
 </section>
 <section class="screen" id="end" hidden>
 <p id="score"></p>
 <h2 id="endTitle" tabindex="-1">Want to see another year?</h2>
-<div id="years"></div>
+<form id="pick"><label class="sr" for="years">Year</label><select id="years"></select><button>Play it</button></form>
+<p id="praise" role="status"></p>
 <p id="endMsg" role="status"></p>
 <div class="words"><button id="replay" type="button">Watch again</button><button id="other" type="button">Someone else</button></div>
 </section>

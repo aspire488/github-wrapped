@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { stats } from './docs/stats.js';
-import { habits, comeback, place, rating, rewards, tags, twin } from './docs/rewards.js';
-import { quizzes } from './docs/quiz.js';
+import { TIERS, goodbye, activeYears, yearShout, shout, tierQuiz, habits, comeback, place, rating, rewards, tags, twin } from './docs/rewards.js';
+import { quizzes, verdict } from './docs/quiz.js';
 import { inYear } from './docs/github.js';
 import handler, { parseCalendar } from './api/wrapped.js';
 
@@ -70,7 +70,7 @@ test('rewards, tags and rating hold for tiny and huge years', () => {
     const data = { year: 2025, history: n ? Array.from({ length: 12 }, (_, i) => [2014 + i, 9000]) : [[2025, 1]], factors: n ? { followers: 1e5, stars: 2e5, reviews: 900 } : { followers: 0, stars: 0, reviews: 0 }, days, languages: n ? [1, 2, 3, 4, 5].map(i => ({ name: `L${i}`, share: 0.2 })) : [], openSource: n ? { prs: 900, repos: 5, biggest: null } : null };
     const s = stats(days), r = rating(s, data);
     for (const v of [r.score, ...r.stats.map(x => x[1]).filter(v => v !== null)]) assert.ok(v >= 30 && v <= 99);
-    assert.equal(r.tier, n ? 'Holo' : 'Bronze');
+    assert.equal(r.tier, n ? 'Legend' : 'Spark');
     assert.ok(rewards(s, data).length >= 1 && rewards(s, data).length <= 6);
     assert.equal(place(s, data)[0], n ? 'Tokyo' : 'Lisbon');
     assert.ok(tags(s, data).length >= 1 && tags(s, data).every(t => typeof t === 'string'));
@@ -83,7 +83,7 @@ test('a top rating has to be earned, on more than contributions', () => {
     return rating(stats(days), { year: 2025, days, languages: Array(5).fill({ name: 'C', share: 0.2 }), history: [[2025, 500]], ...more });
   };
   const low = { openSource: null, factors: { followers: 3, stars: 2, reviews: 0 } }, high = { openSource: { prs: 900 }, factors: { followers: 50000, stars: 90000, reviews: 400 } };
-  assert.ok(rate(3, 3, low).score < 62, 'casual year is Bronze');
+  assert.ok(rate(3, 3, low).score < 60, 'casual year is below Gold');
   assert.ok(rate(60, 1, low).score < 90, 'contributions alone are not Holo');
   assert.ok(rate(10, 2, high).score > rate(10, 2, low).score, 'impact and teamwork count');
   const unknown = rate(10, 2, { openSource: null, factors: { followers: null, stars: null, reviews: null } });
@@ -96,6 +96,33 @@ test('twin finds the closest habits and never yourself', () => {
   const s = stats(days), mine = habits(s, days), people = [['Me', 'Me', 1, mine], ['far', 'Far', 2, mine.map(v => 1 - v)], ['near', 'Near', 3, mine.map(v => v + 0.02)]];
   assert.equal(twin(s, { login: 'me', days }, people).login, 'near');
   assert.equal(twin(s, { login: 'me', days }, people).match, 98);
+});
+
+test('every score has a level, a fair quiz and a shout', () => {
+  assert.notEqual(tierOf(32), tierOf(65));
+  for (let score = 30; score <= 99; score++) {
+    const q = tierQuiz({ score, tier: tierOf(score) });
+    assert.ok(q.options.length === 4 && q.options.includes(q.answer) && shout('card', score) && goodbye(score).length === 3);
+  }
+  for (const kind of ['total', 'day', 'streak', 'prs', 'twin', 'intro', 'month', 'weekday', 'languages', 'growth', 'self', 'finale']) assert.ok(shout(kind, 1) && shout(kind, 1e6));
+  assert.ok(shout('growth', 0.01) && shout('self', 0.003));
+});
+const tierOf = n => TIERS.findLast(([min]) => n >= min)[1];
+
+test('only years with contributions are offered, each with a line', () => {
+  const years = activeYears([[2019, 0], [2020, 40], [2021, 1500], [2022, 0], [2023, 9000]], 2026, 12);
+  assert.deepEqual(years.map(y => y[0]), [2026, 2023, 2021, 2020]);
+  assert.equal(new Set(years.map(y => yearShout(years, y[0], 2026))).size, 4);
+  assert.deepEqual(activeYears([], 2026, 5), [[2026, 5]]);
+  assert.ok(yearShout([[2026, 5]], 2026, 2026));
+});
+
+test('a wrong guess is told apart: too low, too high, or just wrong', () => {
+  const q = { ranked: true, options: ['10 days', '25 days', '43 days'], answer: '25 days' };
+  assert.match(verdict(q, '10 days', 0), /^Oopsie! 10 days\? It’s 25 days\. Didn’t see/);
+  assert.match(verdict(q, '43 days', 0), /confidence/);
+  assert.equal(verdict(q, '25 days', 1), 'Bravo. Spot on');
+  assert.match(verdict({ options: ['Friday', 'Monday'], answer: 'Monday' }, 'Friday', 0), /You said Friday\. Monday/);
 });
 
 test('status picks the label the numbers support', () => {
