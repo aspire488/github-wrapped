@@ -13,9 +13,9 @@ Guess your stats. Meet your code twin. Unwrap a gift. Walk away with a dev card.
 
 ## Stories played
 
-<p align="center"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fabacus.jasoncameron.dev%2Fget%2Faspire488-github-wrapped%2Fstories&query=%24.value&label=stories%20played&color=ff6f61&style=for-the-badge&cacheSeconds=300" alt="Stories played so far, a live count"></p>
+<p align="center"><img src="https://abacus.jasoncameron.dev/get/aspire488-github-wrapped/stories/shield?text=stories%20played&bgcolor=ff6f61&textcolor=ffffff&style=flat" alt="Live stories played counter"></p>
 
-<sub>A live count of plays across the two sites below, refreshed about every five minutes. It is only a number: no usernames are sent or stored by us. Replays count, and it started on December 3, 2026.</sub>
+<sub>This counter reads directly from Abacus. It increments when someone plays a story on either live site. The displayed value updates when the badge is fetched; GitHub may cache README images for a short period.</sub>
 
 Yours, theirs, anyone's. No sign-in. No install. Link straight to a story with `?u=USERNAME&y=YEAR`.
 
