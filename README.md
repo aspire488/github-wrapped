@@ -7,10 +7,15 @@ Guess your stats. Meet your code twin. Unwrap a gift. Walk away with a dev card.
   <a href="https://github-wrapped-red.vercel.app"><img src="https://img.shields.io/badge/play%20yours-cdf06a?style=for-the-badge" alt="Play yours"></a>
   <a href="https://github-wrapped-red.vercel.app/?u=torvalds"><img src="https://img.shields.io/badge/watch%20Linus-9a8cff?style=for-the-badge" alt="Watch Linus Torvalds"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-8b9cff?style=for-the-badge" alt="MIT License"></a>
-  <img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fabacus.jasoncameron.dev%2Fget%2Faspire488-github-wrapped%2Fstories&query=%24.value&label=stories%20played&color=ff6f61&style=for-the-badge&cacheSeconds=300" alt="Stories played so far, a live count">
 </p>
 
 <p align="center"><a href="https://github-wrapped-red.vercel.app"><img src="media/preview.webp" width="880" alt="Four moments from a story: Squash the mascot says hello, the contribution count, the dev card and the goodbye, all from Linus Torvalds. Click to play."></a></p>
+
+## Stories played
+
+<p align="center"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fabacus.jasoncameron.dev%2Fget%2Faspire488-github-wrapped%2Fstories&query=%24.value&label=stories%20played&color=ff6f61&style=for-the-badge&cacheSeconds=300" alt="Stories played so far, a live count"></p>
+
+<sub>A live count of plays across the two sites below, refreshed about every five minutes. It is only a number: no usernames are sent or stored by us. Replays count, and it started on December 3, 2026.</sub>
 
 Yours, theirs, anyone's. No sign-in. No install. Link straight to a story with `?u=USERNAME&y=YEAR`.
 
