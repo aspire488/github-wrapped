@@ -19,7 +19,6 @@ Guess your stats. Meet your code twin. Unwrap a gift. Walk away with a dev card.
 
 Yours, theirs, anyone's. No sign-in. No install. Link straight to a story with `?u=USERNAME&y=YEAR`.
 
-<sub>"Stories played" is a live count of plays on the two sites below, refreshed about every five minutes. It is only a number: no usernames are sent or stored by us. Replays count, and it started on December 3, 2026.</sub>
 
 **Live:** [github-wrapped-red.vercel.app](https://github-wrapped-red.vercel.app) · **Mirror:** [aspire488.github.io/github-wrapped](https://aspire488.github.io/github-wrapped/)
 
