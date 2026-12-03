@@ -39,4 +39,12 @@ export async function calendar(login, year) {
   return inYear((await r.json()).contributions.map(d => [d.date, d.count]), year);
 }
 
+// [[2025, 2], [2026, 1323]]. Only the time machine card needs it, so a failure just drops that card.
+export async function history(login) {
+  try {
+    const r = await fetch(`https://github-contributions-api.jogruber.de/v4/${encodeURIComponent(login)}?y=all`, { signal: AbortSignal.timeout(6000) });
+    return r.ok ? Object.entries((await r.json()).total).map(([y, n]) => [Number(y), n]).sort((a, b) => a[0] - b[0]) : [];
+  } catch { return []; }
+}
+
 export const fromBrowser = async (login, year) => publicProfile(login, year, await calendar(login, year));

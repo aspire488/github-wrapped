@@ -28,6 +28,7 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
 footer{position:fixed;inset:auto 0 0;height:var(--foot);padding:0 var(--pad) env(safe-area-inset-bottom);display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:760px;margin:auto}
 footer button{min-height:48px;min-width:44px;white-space:nowrap}
 footer button:hover,.words button:hover{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
+#hint{position:fixed;inset:auto 0 calc(var(--foot) + 16px);text-align:center;font-size:30px;line-height:36px;font-weight:800;pointer-events:none}
 #words,#sizes{display:contents}
 #note{flex:1;text-wrap:balance}
 /* Opening, quiz and end screens share one layout. */
@@ -83,6 +84,7 @@ a{color:inherit}
 <section id="story" aria-label="Story" hidden>
 <button class="tap" id="prev" type="button" aria-label="Previous card"></button>
 <button class="tap" id="next" type="button" aria-label="Next card"></button>
+<p id="hint" role="status" hidden>Tap to unwrap</p>
 <footer>
 <span id="words"><button id="play" type="button">Pause</button><button id="card" type="button">Save card</button><button id="video" type="button">Save video</button><button id="more" type="button">More</button></span>
 <span id="sizes" hidden><button id="tall" type="button">Tall 9:16</button><button id="wide" type="button">Wide 16:9</button><button id="back" type="button">Back</button></span>

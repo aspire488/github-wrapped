@@ -1,5 +1,5 @@
 import { createPlayer, loadAvatar, loadFonts } from './player.js';
-import { calendar, fromBrowser, inYear, thisYear } from './github.js';
+import { calendar, fromBrowser, history as pastYears, inYear, thisYear } from './github.js';
 import { exportVideo } from './export.js';
 
 const $ = id => document.getElementById(id);
@@ -7,7 +7,7 @@ const canvas = $('stage');
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const coarse = matchMedia('(pointer: coarse)').matches;
 let player, login, year, since, file, worn, scene = 'ask', glow = null;
-let time = 0, playing = false, last = 0, busy = false, loading = false, answers = new Map();
+let time = 0, playing = false, last = 0, busy = false, loading = false, answers = new Map(), opened = false, drift = 0;
 
 // The same starburst as the status card.
 $('burst').setAttribute('d', 'M' + Array.from({ length: 181 }, (_, i) => {
@@ -30,13 +30,18 @@ function setPlaying(on) {
   playing = on; last = performance.now();
   $('play').textContent = on ? 'Pause' : 'Play';
 }
+const waiting = () => scene === 'story' && playing && !opened && player.hold(player.cardAt(time)) <= time - player.start(player.cardAt(time)) + 1e-6;
 const unanswered = i => player.quiz(i) && !answers.has(i);
 function loop(now) {
   if (!busy && (playing || (scene !== 'story' && !still))) {
     if (playing) {
       const before = player.cardAt(time);
-      time += Math.max(0, now - last) / 1000;
+      const dt = Math.max(0, now - last) / 1000;
+      if (waiting()) player.drift = drift += dt; else time += dt;
       const i = player.cardAt(time);
+      // The gift stays shut until it is tapped.
+      if (!opened && player.hold(i)) time = Math.min(time, player.start(i) + player.hold(i));
+      $('hint').hidden = !waiting();
       if (time >= player.duration) end(true);
       else if (i !== before && unanswered(i)) ask(i);
     }
@@ -53,7 +58,7 @@ function fit() {
   paint();
 }
 function show(name, colours = null) {
-  scene = name; glow = colours;
+  scene = name; glow = colours; $('hint').hidden = true;
   for (const id of ['ask', 'story', 'quiz', 'end']) $(id).hidden = id !== name;
   footer('words'); fit();
 }
@@ -123,12 +128,13 @@ async function make(name, y, msg) {
   if (!/^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i.test(name)) { msg.textContent = 'Type a GitHub username: letters, numbers and single hyphens.'; return $('user').focus(); }
   loading = true; msg.textContent = `Reading ${name}’s ${y}`;
   try {
-    const data = await fetchUser(name, y);
+    const [data, past] = await Promise.all([fetchUser(name, y), pastYears(name)]);
+    data.history = past;
     data.days = inYear(data.days, y);
     if (!data.days.some(d => d[1])) throw new Error(`${data.login} has no public contributions in ${y}.`);
     const [avatar] = await Promise.all([loadAvatar(data.avatar), loadFonts().catch(() => {})]);
     const s = player.load(data, avatar);
-    login = data.login; year = y; since = data.since || 2008; file = null; answers = new Map();
+    login = data.login; year = y; since = data.since || 2008; file = null; answers = new Map(); opened = false; player.drift = drift = 0;
     time = still ? player.settled(0) : 0;
     history.replaceState(null, '', `?u=${login}&y=${year}`);
     document.title = `${login}’s ${year} in code`;
@@ -141,9 +147,12 @@ async function make(name, y, msg) {
 
 function step(by) {
   if (busy || scene !== 'story') return;
-  const i = Math.max(0, player.cardAt(time) + by);
+  $('hint').hidden = true;
+  const now = player.cardAt(time), i = Math.max(0, now + by);
+  if (by > 0 && playing && !opened && player.hold(now)) { opened = true; time = player.start(now) + player.hold(now); navigator.vibrate?.(30); return; }
   if (i >= player.cards) return end(true);
   if (by > 0 && unanswered(i)) return ask(i);
+  if (player.hold(i) && !opened && !still && by > 0) setPlaying(true);
   time = playing ? player.start(i) : player.settled(i);
   paint();
 }
@@ -157,6 +166,7 @@ function download(blob, name) {
 // Runs a full size render, then puts the preview back.
 async function save(w, h, work) {
   setPlaying(false); busy = true; footer('note', 'Rendering');
+  player.drift = drift = 0; $('hint').hidden = true;
   player.resize(w, h);
   const awake = await navigator.wakeLock?.request('screen').catch(() => null); // a sleeping phone stops the render
   let result;
@@ -191,7 +201,7 @@ $('card').addEventListener('click', () => {
 });
 $('share').addEventListener('click', () => navigator.share({ files: [file] }).catch(e => { if (e.name !== 'AbortError') footer('note', `Not shared. ${e.message}`); }));
 $('replay').addEventListener('click', () => {
-  if (time >= player.duration) time = still ? player.settled(0) : 0;
+  if (time >= player.duration) { time = still ? player.settled(0) : 0; opened = false; }
   show('story'); setPlaying(!still);
 });
 $('other').addEventListener('click', () => {

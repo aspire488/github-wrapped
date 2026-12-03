@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { stats } from './docs/stats.js';
+import { comeback, place, rating, rewards, tags } from './docs/rewards.js';
 import { quizzes } from './docs/quiz.js';
 import { inYear } from './docs/github.js';
 import handler, { parseCalendar } from './api/wrapped.js';
@@ -52,9 +53,24 @@ test('every quiz offers its answer once among distinct options', () => {
   assert.equal(quizzes({ week: [5, 5, 1, 1, 1, 0, 0], peak: 0, streak: { n: 2 } }, [], 'repos').week, undefined);
 });
 
+test('rewards, tags and rating hold for tiny and huge years', () => {
+  assert.equal(comeback([['', 0], ['', 1], ['', 0], ['', 0], ['', 3], ['', 0]]), 2);
+  for (const n of [0, 900]) {
+    const days = Array.from({ length: 365 }, (_, i) => [new Date(Date.UTC(2025, 0, 1 + i)).toISOString().slice(0, 10), i === 40 ? 1 : n]);
+    const data = { days, languages: n ? [1, 2, 3, 4, 5].map(i => ({ name: `L${i}`, share: 0.2 })) : [], openSource: n ? { prs: 900, repos: 5, biggest: null } : null };
+    const s = stats(days), r = rating(s, data);
+    for (const v of [r.score, ...r.stats.map(x => x[1])]) assert.ok(v >= 40 && v <= 99);
+    assert.equal(r.tier, n ? 'Holo' : 'Bronze');
+    assert.ok(rewards(s, data).length >= 1 && rewards(s, data).length <= 6);
+    assert.equal(place(s, data)[0], n ? 'Tokyo' : 'Lisbon');
+    assert.ok(tags(s, data).length >= 1 && tags(s, data).every(t => typeof t === 'string'));
+  }
+});
+
 test('status picks the label the numbers support', () => {
   const label = f => stats(Array.from({ length: 365 }, (_, i) => [new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10), f(i)])).status[0];
   assert.equal(label(() => 1), 'Marathoner');
+  assert.equal(label(i => (i === 200 ? 5 : 0)), 'Rare gem');
   assert.equal(label(i => (i > 300 && i % 3 ? 4 : 0)), 'Late bloomer');
   assert.equal(label(i => (i % 30 === 0 ? 9 : 0)), 'Sprinter');
 });

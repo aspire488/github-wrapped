@@ -31,10 +31,13 @@ function status(days, s) {
   const sum = list => list.reduce((a, d) => a + d[1], 0), pct = n => Math.round((n / s.total) * 100);
   const late = pct(sum(days.slice(-90))), weekend = pct(s.week[5] + s.week[6]), active = Math.round((s.active / days.length) * 100);
   const burst = pct(sum([...days].sort((a, b) => b[1] - a[1]).slice(0, 10)));
-  if (s.streak.n >= 60) return ['Marathoner', `${s.streak.n} days without a break`];
-  if (active >= 60) return ['Metronome', `Active on ${active}% of days`];
-  if (late >= 60 && days.length >= 180) return ['Late bloomer', `${late}% of your year came in its last 90 days`];
-  if (weekend >= 40) return ['Weekend warrior', `${weekend}% of your year came on weekends`];
-  if (burst >= 50) return ['Sprinter', `${burst}% of your year came on 10 days`];
-  return ['Steady builder', `Active on ${s.active} days`];
+  const early = pct(sum(days.slice(0, 90)));
+  if (s.streak.n >= 60) return ['Marathoner', `${s.streak.n} days without a break`, 'You don’t stop. Ever.'];
+  if (active >= 60) return ['Metronome', `Active on ${active}% of days`, 'Clocks are set by you'];
+  if (late >= 60 && days.length >= 180) return ['Late bloomer', `${late}% of your year came in its last 90 days`, 'You saved the best for last'];
+  if (early >= 60 && days.length >= 180) return ['Fast starter', `${early}% of your year came in its first 90 days`, 'Out of the gate like a rocket'];
+  if (s.active <= 10) return ['Rare gem', `Active on ${s.active} day${s.active === 1 ? '' : 's'}`, 'Seldom seen, always noticed'];
+  if (weekend >= 40) return ['Weekend warrior', `${weekend}% of your year came on weekends`, 'Saturday is your Monday'];
+  if (burst >= 50) return ['Sprinter', `${burst}% of your year came on 10 days`, 'All gas, then a long nap'];
+  return ['Steady builder', `Active on ${s.active} days`, 'Brick by brick, it got built'];
 }

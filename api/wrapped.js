@@ -4,7 +4,7 @@ import { inYear, publicProfile, shares } from '../docs/github.js';
 const latest = () => new Date(Date.now() + 14 * 3600e3).toISOString().slice(0, 10);
 const USER = /^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i;
 const QUERY = `query($login:String!,$from:DateTime!,$to:DateTime!){user(login:$login){login name createdAt avatarUrl(size:460)
- contributionsCollection(from:$from,to:$to){contributionCalendar{weeks{contributionDays{date contributionCount}}}
+ contributionsCollection(from:$from,to:$to){
   commitContributionsByRepository(maxRepositories:100){contributions{totalCount}
    repository{nameWithOwner isPrivate primaryLanguage{name}}}
   pullRequestContributionsByRepository(maxRepositories:100){contributions{totalCount}
@@ -25,6 +25,7 @@ export function parseCalendar(html) {
 const get = (url, headers = {}, init = {}) =>
   fetch(url, { ...init, signal: AbortSignal.timeout(9000), headers: { 'User-Agent': 'github-wrapped', ...headers } });
 
+// Only filtered repo data comes from here. A token can see private work, so the calendar never does.
 async function viaGraphql(login, year, token) {
   const r = await get('https://api.github.com/graphql', { Authorization: `Bearer ${token}` },
     { method: 'POST', body: JSON.stringify({ query: QUERY, variables: { login, from: `${year}-01-01T00:00:00Z`, to: `${year}-12-31T23:59:59Z` } }) });
@@ -43,7 +44,6 @@ async function viaGraphql(login, year, token) {
   const star = outside.reduce((a, b) => (b.repository.stargazerCount > (a?.repository.stargazerCount ?? -1) ? b : a), null);
   return {
     year, login: u.login, name: u.name, avatar: u.avatarUrl, since: Number(u.createdAt.slice(0, 4)),
-    days: inYear(c.contributionCalendar.weeks.flatMap(w => w.contributionDays.map(d => [d.date, d.contributionCount])), year, latest()),
     languages: shares(langs), languageBasis: 'commits',
     topRepos: repos.slice(0, 5).map(x => ({ name: x.repository.nameWithOwner, commits: x.contributions.totalCount })),
     openSource: star && {
@@ -53,18 +53,20 @@ async function viaGraphql(login, year, token) {
   };
 }
 
-async function viaPublicPages(login, year) {
+async function publicDays(login, year) {
   const page = await get(`https://github.com/users/${login}/contributions?from=${year}-01-01&to=${year}-12-31`);
   if (page.status === 404) return null;
   if (!page.ok) throw new Error(`Calendar ${page.status}`);
   const all = parseCalendar(await page.text());
   if (!all.length) throw new Error('Calendar format not recognised');
-  return publicProfile(login, year, inYear(all, year, latest()), get);
+  return inYear(all, year, latest());
 }
 
 export async function wrapped(login, year, token) {
-  if (token) try { return await viaGraphql(login, year, token); } catch (e) { console.error(e.message); }
-  return viaPublicPages(login, year);
+  const days = await publicDays(login, year);
+  if (!days) return null;
+  if (token) try { const extra = await viaGraphql(login, year, token); if (extra) return { ...extra, days }; } catch (e) { console.error(e.message); }
+  return publicProfile(login, year, days, get);
 }
 
 export default async function handler(req, res) {
