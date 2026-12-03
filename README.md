@@ -6,6 +6,7 @@ Guess your stats. Meet your code twin. Unwrap a gift. Walk away with a dev card.
 <p align="center">
   <a href="https://github-wrapped-red.vercel.app"><img src="https://img.shields.io/badge/play%20yours-cdf06a?style=for-the-badge" alt="Play yours"></a>
   <a href="https://github-wrapped-red.vercel.app/?u=torvalds"><img src="https://img.shields.io/badge/watch%20Linus-9a8cff?style=for-the-badge" alt="Watch Linus Torvalds"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-8b9cff?style=for-the-badge" alt="MIT License"></a>
   <img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fabacus.jasoncameron.dev%2Fget%2Faspire488-github-wrapped%2Fstories&query=%24.value&label=stories%20played&color=ff6f61&style=for-the-badge&cacheSeconds=300" alt="Stories played so far, a live count">
 </p>
 
@@ -152,4 +153,6 @@ To host the server route, import this repo in Vercel. `vercel.json` has the sett
 - `docs/quiz.js`: the questions. They are part of the live story, not the saved video.
 - `docs/export.js`: steps time at 30 fps and encodes H.264 with [Mediabunny](https://mediabunny.dev) (MPL 2.0, in `docs/vendor`). Falls back to MediaRecorder.
 
-Built from the prompt in [Avi Vashishta's post](https://www.avivashishta.com/blog/github-wrapped-video-webgl). The dev card idea comes from [GitFut](https://gitfut.com). Not affiliated with GitHub, Spotify or GitFut.
+Not affiliated with GitHub, Spotify or GitFut.
+
+**Your commits told the story. Now go see what they said.**
