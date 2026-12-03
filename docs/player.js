@@ -217,7 +217,7 @@ export function createPlayer(canvas) {
     const times = s.bestDay[1] / (s.total / s.active), L = data.languages, R = data.topRepos, O = data.openSource, ask = quizzes(s, L, data.languageBasis);
     const won = rewards(s, data), stickers = tags(s, data), rated = rating(s, data), [city, lat, lon, vibe, why] = place(s, data);
     const years = (data.history || []).filter(([y]) => y <= data.year).map(([y, n]) => [y, y === data.year ? s.total : n]);
-    const past = years.slice(Math.max(0, years.findIndex(y => y[1]))).slice(-10), top = past.reduce((m, y) => (y[1] > m[1] ? y : m), [0, 0]);
+    const past = years.slice(Math.max(0, years.findIndex(y => y[1]))), top = past.reduce((m, y) => (y[1] > m[1] ? y : m), [0, 0]);
     return [
       { len: 4, look: 'thermal', kind: 0, mask: 1, draw(a, b, t) {
         face(inset(a, 40), t, true);
