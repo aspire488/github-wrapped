@@ -27,6 +27,34 @@ Tap a card to play their 2026.
   <a href="https://github-wrapped-red.vercel.app/?u=sindresorhus"><img src="media/sindresorhus.webp" width="30%" alt="Sindre Sorhus: Holo 98, Marathoner. Play this year."></a>
 </p>
 
+### Then watch the rest of their year
+
+Total, time machine, personality, tags, place, medals.
+
+**Linus Torvalds** · [play it](https://github-wrapped-red.vercel.app/?u=torvalds)
+
+<a href="https://github-wrapped-red.vercel.app/?u=torvalds"><img src="media/torvalds-screens.webp" width="100%" alt="Linus Torvalds, six screens: 3,728 contributions, biggest year yet, Marathoner, Tokyo, plus tags and medals."></a>
+
+**Andrej Karpathy** · [play it](https://github-wrapped-red.vercel.app/?u=karpathy)
+
+<a href="https://github-wrapped-red.vercel.app/?u=karpathy"><img src="media/karpathy-screens.webp" width="100%" alt="Andrej Karpathy, six screens: 362 contributions, biggest year 2024, Fast starter, Lisbon, plus tags and medals."></a>
+
+**ThePrimeagen** · [play it](https://github-wrapped-red.vercel.app/?u=ThePrimeagen)
+
+<a href="https://github-wrapped-red.vercel.app/?u=ThePrimeagen"><img src="media/theprimeagen-screens.webp" width="100%" alt="ThePrimeagen, six screens: 8,424 contributions, biggest year yet, Marathoner, Tokyo, plus tags and medals."></a>
+
+**PewDiePie** · [play it](https://github-wrapped-red.vercel.app/?u=pewdiepie-archdaemon)
+
+<a href="https://github-wrapped-red.vercel.app/?u=pewdiepie-archdaemon"><img src="media/pewdiepie-screens.webp" width="100%" alt="PewDiePie, six screens: 1,551 contributions, biggest year yet, Sprinter, Reykjavik, plus tags and medals."></a>
+
+**Theo, t3dotgg** · [play it](https://github-wrapped-red.vercel.app/?u=t3dotgg)
+
+<a href="https://github-wrapped-red.vercel.app/?u=t3dotgg"><img src="media/t3dotgg-screens.webp" width="100%" alt="Theo, t3dotgg, six screens: 51,918 contributions, biggest year yet, Marathoner, Tokyo, plus tags and medals."></a>
+
+**Sindre Sorhus** · [play it](https://github-wrapped-red.vercel.app/?u=sindresorhus)
+
+<a href="https://github-wrapped-red.vercel.app/?u=sindresorhus"><img src="media/sindresorhus-screens.webp" width="100%" alt="Sindre Sorhus, six screens: 6,351 contributions, biggest year yet, Marathoner, Tokyo, plus tags and medals."></a>
+
 <sub>Made by this site from public GitHub data on December 3, 2026, so live numbers will have moved. Ratings are for fun, from rules in <a href="docs/rewards.js">rewards.js</a>. Nobody shown here is involved with or endorses this project.</sub>
 
 ## Guess before you open
