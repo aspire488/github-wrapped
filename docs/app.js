@@ -1,0 +1,211 @@
+import { createPlayer, loadAvatar, loadFonts } from './player.js';
+import { calendar, fromBrowser, inYear, thisYear } from './github.js';
+import { exportVideo } from './export.js';
+
+const $ = id => document.getElementById(id);
+const canvas = $('stage');
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const coarse = matchMedia('(pointer: coarse)').matches;
+let player, login, year, since, file, worn, scene = 'ask', glow = null;
+let time = 0, playing = false, last = 0, busy = false, loading = false, answers = new Map();
+
+// The same starburst as the status card.
+$('burst').setAttribute('d', 'M' + Array.from({ length: 181 }, (_, i) => {
+  const a = i / 90 * Math.PI, r = 43 + 6.5 * Math.cos(a * 12);
+  return `${(r * Math.cos(a)).toFixed(2)} ${(r * Math.sin(a)).toFixed(2)}`;
+}).join('L') + 'Z');
+
+function wear(look) {
+  if (look === worn) return;
+  worn = look;
+  document.documentElement.style.setProperty('--base', look.base);
+  document.documentElement.style.setProperty('--ink', look.ink);
+  document.querySelector('meta[name=theme-color]').content = look.base;
+}
+function paint() {
+  if (scene === 'story') { player.draw(time); wear(player.look(player.cardAt(time))); }
+  else { player.ambient(still ? 2 : performance.now() / 1000, glow); wear(player.look(glow)); }
+}
+function setPlaying(on) {
+  playing = on; last = performance.now();
+  $('play').textContent = on ? 'Pause' : 'Play';
+}
+const unanswered = i => player.quiz(i) && !answers.has(i);
+function loop(now) {
+  if (!busy && (playing || (scene !== 'story' && !still))) {
+    if (playing) {
+      const before = player.cardAt(time);
+      time += Math.max(0, now - last) / 1000;
+      const i = player.cardAt(time);
+      if (time >= player.duration) end(true);
+      else if (i !== before && unanswered(i)) ask(i);
+    }
+    paint();
+  }
+  last = now;
+  requestAnimationFrame(loop);
+}
+// The preview fills the window. Phones draw fewer pixels to stay smooth; saved files are always full size.
+function fit() {
+  if (busy) return;
+  const w = innerWidth, h = innerHeight, scale = Math.min(devicePixelRatio, (coarse ? 720 : 1080) / Math.min(w, h));
+  player.resize(Math.round(w * scale), Math.round(h * scale), scene === 'story' ? Math.round($('story').querySelector('footer').offsetHeight * scale) : 0);
+  paint();
+}
+function show(name, colours = null) {
+  scene = name; glow = colours;
+  for (const id of ['ask', 'story', 'quiz', 'end']) $(id).hidden = id !== name;
+  footer('words'); fit();
+}
+
+// The footer shows one thing at a time: the words, the sizes, or a note.
+function footer(part, text = '') {
+  for (const id of ['words', 'sizes', 'note']) $(id).hidden = id !== part;
+  $('note').textContent = text;
+  $('done').hidden = part !== 'note' || busy;
+  $('share').hidden = $('done').hidden || !file || !navigator.canShare?.({ files: [file] });
+}
+
+// A question stops the story just before the card that answers it.
+function ask(i) {
+  setPlaying(false);
+  const { q, options, answer } = player.quiz(i);
+  $('question').textContent = q;
+  $('options').replaceChildren(...options.map(o => Object.assign(document.createElement('button'), { type: 'button', textContent: o })));
+  for (const b of $('options').children) b.addEventListener('click', () => {
+    answers.set(i, b.textContent === answer);
+    b.classList.add('picked');
+    for (const o of $('options').children) { o.disabled = true; o.classList.toggle('wrong', o.textContent !== answer); }
+    $('question').textContent = answers.get(i) ? 'You know yourself' : `It was ${answer}`;
+    setTimeout(() => {
+      time = still ? player.settled(i) : player.start(i);
+      show('story'); setPlaying(!still); $('next').focus({ focusVisible: false });
+    }, 1600);
+  });
+  show('quiz', i);
+  $('question').focus({ focusVisible: false });
+}
+function end(finished) {
+  setPlaying(false);
+  if (finished) time = player.duration;
+  const right = [...answers.values()].filter(Boolean).length;
+  $('score').textContent = answers.size ? `You got ${right} of ${answers.size} right` : '';
+  $('endMsg').textContent = '';
+  $('replay').textContent = time >= player.duration ? 'Watch again' : 'Back to the story';
+  $('years').replaceChildren(...Array.from({ length: thisYear() - since + 1 }, (_, i) => {
+    const y = thisYear() - i, b = Object.assign(document.createElement('button'), { type: 'button', textContent: y });
+    if (y === year) b.setAttribute('aria-current', 'true');
+    b.addEventListener('click', () => make(login, y, $('endMsg')));
+    return b;
+  }));
+  show('end', player.cards - 1);
+  $('endTitle').focus({ focusVisible: false });
+}
+
+async function fetchUser(name, y) {
+  const r = await fetch(`api/wrapped?user=${encodeURIComponent(name)}&year=${y}`);
+  if ((r.headers.get('content-type') || '').includes('json')) {
+    const body = await r.json();
+    if (!r.ok) throw new Error(body.error);
+    return body;
+  }
+  // Static hosting has no server route: use a saved snapshot, else public sources.
+  const saved = await fetch(`data/${encodeURIComponent(name.toLowerCase())}-${y}.json`);
+  if (!saved.ok) return fromBrowser(name, y);
+  const data = await saved.json();
+  // The snapshot's calendar stops on the day it was made, so this year's is read live.
+  if (y === thisYear()) data.days = await calendar(name, y).catch(() => data.days);
+  return data;
+}
+
+async function make(name, y, msg) {
+  if (loading) return;
+  if (!/^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i.test(name)) { msg.textContent = 'Type a GitHub username: letters, numbers and single hyphens.'; return $('user').focus(); }
+  loading = true; msg.textContent = `Reading ${name}’s ${y}`;
+  try {
+    const data = await fetchUser(name, y);
+    data.days = inYear(data.days, y);
+    if (!data.days.some(d => d[1])) throw new Error(`${data.login} has no public contributions in ${y}.`);
+    const [avatar] = await Promise.all([loadAvatar(data.avatar), loadFonts().catch(() => {})]);
+    const s = player.load(data, avatar);
+    login = data.login; year = y; since = data.since || 2008; file = null; answers = new Map();
+    time = still ? player.settled(0) : 0;
+    history.replaceState(null, '', `?u=${login}&y=${year}`);
+    document.title = `${login}’s ${year} in code`;
+    canvas.setAttribute('aria-label', `${login} in ${year}: ${s.total.toLocaleString('en-US')} contributions, longest streak ${s.streak.n} days, ${s.status[0]}.`);
+    msg.textContent = '';
+    show('story'); setPlaying(!still); $('next').focus({ focusVisible: false });
+  } catch (e) { msg.textContent = e instanceof TypeError ? 'GitHub could not be reached. Check your connection and try again.' : e.message; }
+  loading = false;
+}
+
+function step(by) {
+  if (busy || scene !== 'story') return;
+  const i = Math.max(0, player.cardAt(time) + by);
+  if (i >= player.cards) return end(true);
+  if (by > 0 && unanswered(i)) return ask(i);
+  time = playing ? player.start(i) : player.settled(i);
+  paint();
+}
+function download(blob, name) {
+  file = new File([blob], name, { type: blob.type });
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  return `Saved, ${(blob.size / 1e6).toFixed(1)} MB`;
+}
+// Runs a full size render, then puts the preview back.
+async function save(w, h, work) {
+  setPlaying(false); busy = true; footer('note', 'Rendering');
+  player.resize(w, h);
+  const awake = await navigator.wakeLock?.request('screen').catch(() => null); // a sleeping phone stops the render
+  let result;
+  try { result = await work(); } catch (e) { result = `Not saved. ${e.message}`; }
+  awake?.release().catch(() => {});
+  busy = false; fit(); footer('note', result);
+}
+const saveVideo = (shape, w, h) => save(w, h, async () => {
+  const { blob, ext } = await exportVideo(canvas, player, p => { $('note').textContent = `Rendering ${Math.round(p * 100)}%. Keep this page open.`; });
+  return download(blob, `${login}-${year}-${shape}.${ext}`);
+});
+
+$('form').addEventListener('submit', e => { e.preventDefault(); make($('user').value.trim().replace(/^@/, ''), thisYear(), $('msg')); });
+$('prev').addEventListener('click', () => step(-1));
+$('next').addEventListener('click', () => step(1));
+$('play').addEventListener('click', () => setPlaying(!playing));
+$('video').addEventListener('click', () => { setPlaying(false); footer('sizes'); });
+$('back').addEventListener('click', () => footer('words'));
+$('done').addEventListener('click', () => footer('words'));
+$('more').addEventListener('click', () => end(false));
+$('tall').addEventListener('click', () => saveVideo('tall', 1080, 1920));
+$('wide').addEventListener('click', () => saveVideo('wide', 1920, 1080));
+$('card').addEventListener('click', () => {
+  const i = player.cardAt(time);
+  time = player.settled(i);
+  save(1080, 1920, async () => {
+    player.draw(time);
+    const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+    if (!blob) throw new Error('Try again.');
+    return download(blob, `${login}-${year}-card-${i + 1}.png`);
+  });
+});
+$('share').addEventListener('click', () => navigator.share({ files: [file] }).catch(e => { if (e.name !== 'AbortError') footer('note', `Not shared. ${e.message}`); }));
+$('replay').addEventListener('click', () => {
+  if (time >= player.duration) time = still ? player.settled(0) : 0;
+  show('story'); setPlaying(!still);
+});
+$('other').addEventListener('click', () => {
+  show('ask'); history.replaceState(null, '', location.pathname); document.title = 'Your commits have been talking';
+  $('user').value = ''; $('user').focus();
+});
+addEventListener('keydown', e => { if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); });
+
+try {
+  player = createPlayer(canvas);
+  addEventListener('resize', fit);
+  fit();
+  requestAnimationFrame(loop);
+  const params = new URLSearchParams(location.search), asked = params.get('u'), y = Number(params.get('y'));
+  if (asked) { $('user').value = asked; make(asked, Number.isInteger(y) && y >= 2008 && y <= thisYear() ? y : thisYear(), $('msg')); }
+  else if (!coarse) $('user').focus();
+} catch (e) { $('msg').textContent = e.message; $('go').disabled = true; }

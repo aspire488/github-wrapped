@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f1f1f">
+<title>Your commits have been talking</title>
+<meta name="description" content="Type any GitHub username and watch their year in code.">
+<meta property="og:title" content="Your commits have been talking">
+<meta property="og:description" content="Type any GitHub username and watch their year in code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="favicon.svg">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Bricolage+Grotesque:wght@600;800&family=Gloock&family=Syne:wght@800&family=Unbounded:wght@800&display=swap">
+<style>
+:root{--base:#1f1f1f;--ink:#cdf06a;--pad:max(16px,env(safe-area-inset-left));--foot:calc(56px + env(safe-area-inset-bottom));--curve:cubic-bezier(.22,1,.36,1)}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden}
+body{background:var(--base);color:var(--ink);font:600 16px/24px "Bricolage Grotesque",system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;object-fit:contain}
+button,input{font:inherit;color:inherit;background:none;border:0;border-radius:0;padding:0}
+button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.tap{position:fixed;inset:0 auto var(--foot) 0;width:34%;outline-offset:-6px}
+#next{inset:0 0 var(--foot) auto;width:66%}
+/* Controls are words on the card, in the card's ink. */
+footer{position:fixed;inset:auto 0 0;height:var(--foot);padding:0 var(--pad) env(safe-area-inset-bottom);display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:760px;margin:auto}
+footer button{min-height:48px;min-width:44px;white-space:nowrap}
+footer button:hover,.words button:hover{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
+#words,#sizes{display:contents}
+#note{flex:1;text-wrap:balance}
+/* Opening, quiz and end screens share one layout. */
+.screen{position:fixed;inset:0;overflow:auto;display:grid;grid-template-columns:minmax(0,1fr);align-content:safe center;gap:24px;padding:56px max(12vw,36px)}
+h1,h2{font-size:clamp(44px,9vw,112px);line-height:.95;font-weight:800;letter-spacing:-.03em;max-width:11em;text-wrap:balance}
+h1{text-wrap:wrap}
+h2{font-size:clamp(36px,7vw,80px);outline:0}
+#score{font-size:30px;line-height:36px;font-weight:800}
+#score:empty{display:none}
+.line{display:flex;align-items:center;gap:16px;max-width:1000px}
+#user{flex:1;min-width:0;font-size:clamp(30px,7vw,72px);line-height:1.3;font-weight:800;letter-spacing:-.02em;border-bottom:4px solid var(--ink);caret-color:#ff6f61;outline:0}
+#user:focus{border-color:#ff6f61}
+#user::placeholder{color:inherit;opacity:.45}
+#go{flex:none;width:clamp(72px,14vw,128px);aspect-ratio:1;transition:transform .5s var(--curve)}
+#go:hover{transform:rotate(30deg)}
+#go:active{transform:rotate(30deg) scale(.94)}
+#go svg{display:block;width:100%;fill:var(--ink)}
+#go svg .tri{fill:var(--base)}
+#msg{min-height:48px;max-width:36em;text-wrap:pretty}
+small{font-size:14px;line-height:20px;max-width:40em;text-wrap:pretty}
+/* Answers are the same solid bars the charts use. */
+#options{display:grid;gap:8px;max-width:640px}
+#options button{min-height:64px;padding:8px 24px;border-radius:14px;background:var(--ink);color:var(--base);text-align:left;font-size:30px;line-height:36px;font-weight:800;overflow-wrap:anywhere;transition:transform .5s var(--curve),opacity .5s var(--curve);transform-origin:left}
+#options button:hover:enabled{transform:scaleX(1.03)}
+#options button:active:enabled{transform:scaleX(.97)}
+#options .wrong{opacity:.4}
+#options .picked.wrong{text-decoration:line-through;text-decoration-thickness:4px}
+#years{display:flex;flex-wrap:wrap;gap:8px 32px;max-width:1000px}
+#years button{min-height:48px;font-size:clamp(36px,6vw,72px);line-height:1.05;font-weight:800;letter-spacing:-.02em}
+#years button:hover,#years [aria-current]{text-decoration:underline;text-decoration-thickness:4px;text-underline-offset:6px}
+.words{display:flex;flex-wrap:wrap;gap:0 24px}
+.words button{min-height:48px}
+a{color:inherit}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:380px){footer{font-size:14px;gap:8px}}
+@media(max-height:500px){.screen{padding-block:32px;gap:12px}h1,h2{font-size:36px}#options{grid-template-columns:1fr 1fr}#options button{min-height:48px;font-size:20px;line-height:28px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="stage" role="img" aria-label="Animated colour"></canvas>
+<main>
+<section class="screen" id="ask">
+<h1>Your commits have been talking</h1>
+<form id="form" novalidate><label class="sr" for="user">GitHub username</label>
+<div class="line">
+<input id="user" placeholder="username" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="40" enterkeyhint="go">
+<button id="go" aria-label="Play the year"><svg viewBox="-50 -50 100 100" aria-hidden="true"><path id="burst"/><path class="tri" d="M-10-15v30l26-15z"/></svg></button>
+</div></form>
+<p id="msg" role="status"></p>
+<small>Any GitHub username. Public data only, read through GitHub and <a href="https://github.com/grubersjoe/github-contributions-api">github&#8209;contributions&#8209;api</a>. <a href="https://github.com/aspire488/github-wrapped">Source</a></small>
+</section>
+<section id="story" aria-label="Story" hidden>
+<button class="tap" id="prev" type="button" aria-label="Previous card"></button>
+<button class="tap" id="next" type="button" aria-label="Next card"></button>
+<footer>
+<span id="words"><button id="play" type="button">Pause</button><button id="card" type="button">Save card</button><button id="video" type="button">Save video</button><button id="more" type="button">More</button></span>
+<span id="sizes" hidden><button id="tall" type="button">Tall 9:16</button><button id="wide" type="button">Wide 16:9</button><button id="back" type="button">Back</button></span>
+<span id="note" role="status" hidden></span><button id="share" type="button" hidden>Share</button><button id="done" type="button" hidden>Done</button>
+</footer>
+</section>
+<section class="screen" id="quiz" hidden>
+<h2 id="question" role="status" tabindex="-1"></h2>
+<div id="options"></div>
+</section>
+<section class="screen" id="end" hidden>
+<p id="score"></p>
+<h2 id="endTitle" tabindex="-1">Want to see another year?</h2>
+<div id="years"></div>
+<p id="endMsg" role="status"></p>
+<div class="words"><button id="replay" type="button">Watch again</button><button id="other" type="button">Someone else</button></div>
+</section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

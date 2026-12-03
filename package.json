@@ -1,0 +1,12 @@
+{
+  "name": "github-wrapped",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node server.mjs",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "mediabunny": "^1.66.5"
+  }
+}
