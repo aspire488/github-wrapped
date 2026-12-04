@@ -2,7 +2,7 @@ import { VERT, FIELD, FRAG } from './shader.js';
 import { blob } from './blob.js';
 import { stats } from './stats.js';
 import { quizzes } from './quiz.js';
-import { after, goodbye, place, rating, rewards, shout, tags, tierQuiz } from './rewards.js';
+import { SECRET, after, goodbye, place, rating, rewards, shout, tags, tierQuiz } from './rewards.js';
 
 const FADE = 0.3;
 export const FACES = { bric: '800 1px "Bricolage Grotesque"', anton: '400 1px Anton', gloock: '400 1px Gloock', syne: '800 1px Syne', unb: '800 1px Unbounded', body: '600 1px "Bricolage Grotesque"' };
@@ -409,15 +409,29 @@ export function createPlayer(canvas) {
           x.globalAlpha = 1;
         }
         slap(a, shout('twin', pal.pct), 0, t, 1.5, 0.04);
-        const [dh, dme, dthem] = pal.differ;
-        stack(b, [['Your dev doppelgänger', 56], ...pal.name.split(' ').slice(0, tall ? 2 : 3).map(w => [w, 150, 'bric']), [`@${pal.login}`, 48, 'body', 6],
-          [`Closer to you than ${pal.pct}% of developer pairs`, 44, 'body', 24],
-          ...pal.same.slice(0, tall ? 1 : 2).map(([h, me, them], i) => [`Same: ${h.toLowerCase()}, you ${me}%, them ${them}%`, 40, 'body', i ? 8 : 20]),
-          [`Different: ${dh.toLowerCase()}, you ${dme}%, them ${dthem}%`, 40, 'body', 8]], 0.5, t);
+        stack(b, [['Your dev doppelgänger', 56], ...pal.name.split(' ').slice(0, 3).map(w => [w, 150, 'bric']), [`@${pal.login}`, 48, 'body', 6],
+          [`${pal.pct}% match. Closer than ${pal.pct}% of pairs I checked`, 44, 'body', 24]], 0.5, t);
+      } },
+      // Squishy explains the match: what you share, and the one thing that sets you apart.
+      pal?.login && { len: 6.5, look: 'thermal', kind: 0, mask: 2, draw(a, b, t) {
+        mascot(a, t, t < 3.2 ? 'think' : 'wow');
+        const [dh, dme, dthem] = pal.differ, first = pal.name.split(' ')[0];
+        stack(b, [['Squishy compared notes', 56], [`You and ${first}`, 110, 'bric'],
+          ['Alike', 40, 'body', 28], ...pal.same.map(([h, me, them]) => [`${h}: ${me}% vs ${them}%`, 52, 'bric', 6]),
+          ['Not alike', 40, 'body', 24], [`${dh}: ${dme}% vs ${dthem}%`, 52, 'bric', 6],
+          ...(pal.langs.length ? [[`You both write ${pal.langs.slice(0, 2).join(' and ')}`, 44, 'body', 24]] : [])], 0.4, t);
+        slap(a, dme > dthem ? `You beat ${first} on that one` : `${first} wins that one. For now`, 3, t, 1.9, -0.04);
       } },
       !pal?.login && { len: 5.5, look: 'ember', kind: 4, mask: 0, draw(a, b, t) {
         mascot(a, t, 'proud');
         stack(b, [['Your dev doppelgänger', 56], ['One of a kind', 150, 'bric'], ['Too few busy days to compare yet.', 50, 'body', 24], ['Keep going, and ask me next year.', 50, 'body', 12]], 0.5, t);
+      } },
+      // Squishy leans in with a secret, sized to the year.
+      { len: 6, look: 'thermal', kind: 0, mask: 2, draw(a, b, t) {
+        mascot(a, t, t < 1.2 ? 'think' : t < 3.6 ? 'soft' : 'wink');
+        const [lead, secret, after2] = [...SECRET].reverse().find(([n]) => s.total >= n)[1];
+        const lines = secret.split(' ').reduce((l, w) => ((l.at(-1) + ' ' + w).length > 14 ? l.push(w) : (l[l.length - 1] += ' ' + w), l), ['']).map(l => l.trim()).filter(Boolean);
+        stack(b, [[lead, 64, 'body'], ...lines.map((l, i) => [l, 130, 'bric', i ? 0 : 16]), [after2, 52, 'body', 20]], 0.6, t);
       } },
       { len: 7, quiz: tierQuiz(rated), look: rated.tier.toLowerCase(), kind: 3, mask: 0, draw(a, b, t) {
         const U = span(a, b);
