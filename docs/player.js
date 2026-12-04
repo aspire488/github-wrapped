@@ -2,7 +2,7 @@ import { VERT, FIELD, FRAG } from './shader.js';
 import { blob } from './blob.js';
 import { stats } from './stats.js';
 import { quizzes } from './quiz.js';
-import { goodbye, place, rating, rewards, shout, tags, tierQuiz } from './rewards.js';
+import { after, goodbye, place, rating, rewards, shout, tags, tierQuiz } from './rewards.js';
 
 const FADE = 0.3;
 export const FACES = { bric: '800 1px "Bricolage Grotesque"', anton: '400 1px Anton', gloock: '400 1px Gloock', syne: '800 1px Syne', unb: '800 1px Unbounded', body: '600 1px "Bricolage Grotesque"' };
@@ -250,7 +250,8 @@ export function createPlayer(canvas) {
     x.fillStyle = colour; x.beginPath(); x.roundRect(-w / 2, -h / 2, w, h, z * 0.3); x.fill();
     x.fillStyle = '#1f1f1f'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(str, 0, z * 0.04); x.restore();
   }
-  const slap = (b, str, colour, t, at = 1.7, tilt = -0.05) => { const p = clamp((t - at) / 0.2); cue('pop', at + 0.15); burst(b.x + b.w / 2, b.y + b.h - 20 * k, 90 * k, t - at - 0.15); if (p) sticker(str, b.x + b.w / 2, b.y + b.h - 20 * k, 68 * k, p, STICKERS[colour], tilt, b.w, ease(t, at + 0.25, 0.4), t); };
+  // A sticker, and 2.4 s later Squishy's second thought in its place, with its own pop.
+  const slap = (b, str, colour, t, at = 1.7, tilt = -0.05) => { const next = at + 2.4; cue('pop', at + 0.15); cue('pop', next + 0.15); if (t >= next) [str, at, tilt] = [after(str), next, -tilt]; const p = clamp((t - at) / 0.2); burst(b.x + b.w / 2, b.y + b.h - 20 * k, 90 * k, t - at - 0.15); if (p) sticker(str, b.x + b.w / 2, b.y + b.h - 20 * k, 68 * k, p, STICKERS[colour], tilt, b.w, ease(t, at + 0.25, 0.4), t); };
   // VFX. Rays and a ring when something lands; age is seconds since it landed.
   function burst(cx, cy, r, age, rays = 10) {
     if (age < 0 || age > 0.5) return;

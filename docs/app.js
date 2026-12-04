@@ -133,6 +133,7 @@ function end(finished) {
   setPlaying(false);
   if (finished) time = player.duration;
   if (finished) sfx('fanfare');
+  requestAnimationFrame(() => { const c = $('ctaBlob'), css = getComputedStyle(c); c.getContext('2d').clearRect(0, 0, 160, 160); blob(c.getContext('2d'), 80, 80, 140, 'happy', css.getPropertyValue('--ink'), css.getPropertyValue('--base')); }); // in the end screen's colours
   const right = [...answers.values()].filter(Boolean).length;
   $('recapOut').hidden = true;
   const pal = me.data.twin;

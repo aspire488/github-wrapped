@@ -80,6 +80,10 @@ const SHOUTS = {
   card: [[0, 'Every legend starts here'], [40, 'You’re on the board'], [50, 'Getting serious'], [60, 'Real gold. Proud of you'], [70, 'Platinum?! Look at you'], [80, 'Built under pressure'], [90, 'Frame this one'], [95, 'They’ll write docs about you']],
 };
 export const shout = (kind, n) => level(n, SHOUTS[kind]);
+// Squishy's second thought, a beat after each sticker. Kind to every year, big or small; the same sticker always gets the same one.
+export const AFTER = ['Squishy approves', 'I’d frame that', 'Screenshot this one', 'Write that down', 'My squares are tingling', 'That’s so you',
+  'Noted. Proudly.', 'Keep going, it gets better', 'I counted twice', 'Tell your friends', 'Chef’s kiss', 'Okay, main character', 'Big fan, no notes', 'Saving this one for later'];
+export const after = str => AFTER[[...str].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % AFTER.length];
 // The mascot's goodbye, picked by the dev card score: a headline and two lines.
 const GOODBYES = [
   [0, ['Proud of you', 'Every big tree was a tiny seed.', 'Next year, we grow. Together.']],

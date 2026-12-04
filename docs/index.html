@@ -103,10 +103,17 @@ h2{font-size:12vw}
 #recapShapes [aria-pressed=true]{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
 #recap h3{font-size:20px;line-height:28px;font-weight:800;margin-bottom:8px}
 #recapImg{display:block;max-height:38vh;max-width:100%;border-radius:12px;margin-block:12px}
-#recapOut a,#twinLink a,.ps a{color:inherit;font-weight:800}
-.ps{font-size:16px;line-height:24px;font-weight:600;max-width:560px;text-wrap:pretty;animation:fade .8s .4s both}
+#recapOut a,#twinLink a{color:inherit;font-weight:800}
+.cta:focus-visible{outline:3px solid var(--ink);outline-offset:4px}
+.cta{display:flex;align-items:center;gap:16px;max-width:600px;padding:16px 20px;border:3px solid var(--ink);border-radius:20px;color:inherit;text-decoration:none;font-size:16px;line-height:24px;font-weight:600;animation:fade .8s .4s both;transition:transform .3s var(--curve)}
+.cta:hover{transform:rotate(-1deg) scale(1.02)}
+.cta b{display:block;font-size:20px;line-height:28px;font-weight:800}
+#ctaBlob{position:static;flex:none;width:64px;height:64px;animation:wiggle 2.4s 1.2s ease-in-out infinite}
+.star{flex:none;margin-left:auto;padding:10px 16px;border-radius:999px;background:var(--ink);color:var(--base);font-weight:800;white-space:nowrap}
+@keyframes wiggle{0%,80%,100%{transform:rotate(0)}85%{transform:rotate(-8deg)}90%{transform:rotate(8deg)}95%{transform:rotate(-4deg)}}
+@media(max-width:480px){.cta{display:grid;grid-template-columns:auto 1fr;gap:12px 16px}.star{grid-column:1/-1;margin:0;text-align:center;padding:12px}}
 @keyframes fade{from{opacity:0;transform:translateY(8px)}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}.ps{animation:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}.cta,#ctaBlob{animation:none}}
 </style>
 </head>
 <body>
@@ -149,7 +156,10 @@ h2{font-size:12vw}
 <p id="twinLink" hidden>Your dev doppelgänger: <a href="#" target="_blank" rel="noopener"></a></p>
 <p id="endMsg" role="status"></p>
 <div class="words"><button id="replay" type="button">Watch again</button><button id="other" type="button">Someone else</button></div>
-<p class="ps">P.S. from Squishy: curious how your dev card works, or what I am made of? It is all in the <a href="https://github.com/aspire488/github-wrapped" target="_blank" rel="noopener">GitHub repository</a>.</p>
+<a class="cta" href="https://github.com/aspire488/github-wrapped" target="_blank" rel="noopener">
+<canvas id="ctaBlob" width="160" height="160" aria-hidden="true"></canvas>
+<span><b>Psst. I live on GitHub.</b> Leave me a star and I’ll do a little dance. Promise.</span>
+<span class="star">★ Star Squishy</span></a>
 </section>
 </main>
 <script type="module" src="app.js"></script>
