@@ -86,6 +86,9 @@ const SFX = {
   roll: () => { for (let i = 0; i < 14; i++) tone(out, ctx.currentTime + i * 0.085 * (1 + i / 20), 1800 + i * 40, 0.025, { type: 'square', gain: 0.025 }); },
   boom: () => { tone(out, ctx.currentTime, 150, 0.5, { type: 'sine', gain: 0.3, to: 45 }); noise(0.25, 'lowpass', 900, 200, 0.15); },
   sparkle: () => { for (let i = 0; i < 9; i++) tone(out, ctx.currentTime + i * 0.05, hz(84 + [0, 4, 7, 11, 12, 16, 19, 23, 24][i]), 0.4, { type: 'sine', gain: 0.06 }); noise(0.5, 'highpass', 6000, 9000, 0.06); },
+  spin: () => { noise(1.6, 'bandpass', 200, 1400, 0.16); tone(out, ctx.currentTime, 110, 1.6, { type: 'triangle', gain: 0.06, to: 330 }); }, // globe winding up
+  fly: () => { noise(1.3, 'lowpass', 300, 2400, 0.2); tone(out, ctx.currentTime + 0.1, 220, 1.1, { type: 'sine', gain: 0.04, to: 520 }); }, // jet passing over
+  ping: () => [0, 1.2].forEach(d => tone(out, ctx.currentTime + d, 1320, 0.9, { type: 'sine', gain: 0.09, attack: 0.002 })), // sonar
   flip: () => noise(0.25, 'bandpass', 2500, 600, 0.18),
   shine: () => [0, 7, 12].forEach((n, i) => tone(out, ctx.currentTime + i * 0.06, hz(96 + n), 0.6, { type: 'sine', gain: 0.04 })),
   right: () => [0, 4, 7].forEach((n, i) => tone(out, ctx.currentTime + i * 0.07, hz(C5 + n), 0.35, { type: 'sine', gain: 0.12 })),

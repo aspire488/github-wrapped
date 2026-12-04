@@ -227,8 +227,10 @@ export function createPlayer(canvas) {
   // A globe that turns until the place faces you, with the avatar standing on it.
   // The Earth turns to the place, a flight path arcs in, sonar pings, then your face lands as the pin.
   let land; // decoded once
+  const onLand = (la, lo) => { land ??= Uint8Array.from(atob(LAND), ch => ch.charCodeAt(0)); const n = Math.round((89 - la) / 2) * 180 + (((Math.round((lo + 179) / 2)) % 180) + 180) % 180; return land[n >> 3] >> (n & 7) & 1; };
+  const FROM = [[-30, -70], [25, -80], [-35, 70], [30, 80], [-20, -110], [20, 110], [-45, -40], [40, -40], [-45, 40], [40, 40], [10, -60], [10, 60]];
   function globe(b, lat, lon, t) {
-    const rad = Math.PI / 180, r = Math.min(b.w, b.h) / 2 * 0.92, cx = b.x + b.w / 2, cy = b.y + b.h / 2, turn = lon - 150 * (1 - ease(t, 0, 2)), tilt = lat * 0.5 * rad;
+    const rad = Math.PI / 180, r = Math.min(b.w, b.h) / 2 * 0.92, cx = b.x + b.w / 2, cy = b.y + b.h / 2, turn = lon - 320 * (1 - ease(t, 0, 2.2)), tilt = lat * 0.5 * rad;
     const at = (la, lo, h = 1) => {
       const p = la * rad, q = (lo - turn) * rad;
       return [cx + h * r * Math.cos(p) * Math.sin(q), cy - h * r * (Math.sin(p) * Math.cos(tilt) - Math.cos(p) * Math.cos(q) * Math.sin(tilt)), Math.sin(p) * Math.sin(tilt) + Math.cos(p) * Math.cos(q) * Math.cos(tilt)];
@@ -254,7 +256,10 @@ export function createPlayer(canvas) {
     shade.addColorStop(0, 'rgba(255,255,255,0.10)'); shade.addColorStop(0.6, 'rgba(0,0,0,0)'); shade.addColorStop(1, 'rgba(0,0,0,0.5)');
     x.fillStyle = shade; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill();
     // Flight path from somewhere over the horizon, lifting off the surface on the way.
-    const fly = clamp((t - 0.7) / 1.2), from = [lat - 35, lon - 65];
+    cue('spin', 0.05); cue('fly', 0.8); cue('ping', 2.05);
+    // Take off from land somewhere 30 to 110 degrees away.
+    const from = FROM.map(([a, o]) => [Math.max(-60, Math.min(70, lat + a)), lon + o]).find(([a, o]) => onLand(a, o)) || [lat - 35, lon - 65];
+    const fly = clamp((t - 0.8) / 1.2);
     if (fly > 0) {
       x.strokeStyle = '#ffffff'; x.lineWidth = 7 * k; x.setLineDash([18 * k, 14 * k]); x.lineCap = 'round'; x.beginPath();
       let head;
@@ -264,6 +269,8 @@ export function createPlayer(canvas) {
       }
       x.stroke(); x.setLineDash([]);
       if (fly < 1 && head) { x.fillStyle = '#ffffff'; x.beginPath(); x.arc(head[0], head[1], 10 * k, 0, 7); x.fill(); }
+      const [sx, sy, sz] = at(from[0], from[1]); // the take-off point
+      if (sz > 0) { x.strokeStyle = '#ffffff'; x.lineWidth = 5 * k; x.beginPath(); x.arc(sx, sy, 12 * k, 0, 7); x.stroke(); }
     }
     const [px, py, z] = at(lat, lon);
     // Sonar pings where it lands, one every 1.2 s.
