@@ -29,11 +29,14 @@ Yours, theirs, anyone's. No sign-in. No install. Link straight to a story with `
 ## What's new in v2.0
 
 - **Squishy**, the mascot, grew a personality: it breathes, blinks and pulls faces, suggests famous profiles if you don't know where to start, and tells you about typos in its own words.
-- **Sound.** A music loop and effects (whoosh, pop, number roll, boom, sparkle, card flip, shine), all made in code with the Web Audio API. On after your first tap, with a Mute button that is remembered.
+- **Sound.** A music loop and effects (whoosh, pop, number roll, boom, sparkle, card flip, shine, globe spin, jet, sonar), all made in code with the Web Audio API. On after your first tap, with a Mute button that is remembered.
 - **Effects** synced to the story: ray bursts when stickers and numbers land, a holo shine on the dev card, and a glow iris between cards instead of a fade to black.
 - **One share image** of your whole year in 4:5 for feeds, 1:1 for anywhere or 9:16 for stories, with your phone's share sheet or a download.
 - **Dev doppelgänger** replaces the code twin: about 120 well-known developers instead of 15, matched on how you work, with a calibrated percentage.
-- **Calmer pacing**, a one-line explainer on the dev card, and keyboard and screen reader fixes.
+- **A real spinning Earth** for "if your code were a place": continents from Natural Earth's public-domain map, a flight that takes off from land and lands on your city, sonar pings, then your face as the pin.
+- **Quizzes that feel like a game show**, not a test: Squishy teases each question, answers drop in, a right answer bounces and a miss shakes, and the music keeps playing.
+- **Squishy's secret** card and a two-card doppelgänger reveal where Squishy compares notes with your match.
+- **Calmer pacing**, no pause after quizzes or saving a card, a one-line explainer on the dev card, and keyboard and screen reader fixes.
 - **Holds up under traffic:** each GitHub request is made once per visit, busy moments retry with a randomized wait, and static files are cached.
 
 The dev card formula did not change.
@@ -174,6 +177,7 @@ To host the server route, import this repo in Vercel. `vercel.json` has the sett
 - `docs/player.js`: the cards. Every frame is a pure function of time.
 - `docs/rewards.js`: the rules behind the rewards, tags and dev card rating.
 - `docs/twin.js` and `docs/twins.js`: the dev doppelgänger match and the list it picks from.
+- `docs/earth.js`: a 2° land map for the globe, built from Natural Earth 110m land (public domain).
 - `docs/blob.js`: Squishy, drawn on a canvas, with seven moods.
 - `docs/sound.js`: the music and effects, made in code. Nothing licensed, nothing to download.
 - `docs/recap.js`: the share image.
