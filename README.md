@@ -171,6 +171,26 @@ npm test
 
 To host the server route, import this repo in Vercel. `vercel.json` has the settings. If you add a `GITHUB_TOKEN`, use one with no scopes: the route is public.
 
+## Contributing
+
+Bug reports, thoughtful feature ideas, documentation improvements and focused code contributions are welcome.
+
+- Read the [contribution guide](CONTRIBUTING.md) before making changes.
+- Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+- Report bugs with the [bug report template](.github/ISSUE_TEMPLATE/bug_report.md) and suggest features with the [feature request template](.github/ISSUE_TEMPLATE/feature_request.md).
+- Use the [pull request template](.github/PULL_REQUEST_TEMPLATE.md) when opening a PR.
+- For security concerns, follow [SECURITY.md](SECURITY.md) rather than posting sensitive details publicly.
+
+For local development:
+
+```sh
+npm install --ignore-scripts
+npm test
+npm run dev
+```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for scope, testing, accessibility, privacy and pull request expectations.
+
 ## How it works
 
 - `docs/shader.js`: one WebGL fragment shader draws the glow, grain, text shadow and progress bar.
