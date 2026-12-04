@@ -314,7 +314,7 @@ export function createPlayer(canvas) {
           glow(() => bar(a.x + i * bw + bw * 0.1, a.y + a.h - 60 * k - h, bw * 0.8, h));
           put(date(key + '-01', { month: 'short' }), a.x + (i + 0.5) * bw, a.y + a.h - 10 * k, 32 * k, 'body', 0.3 + i * 0.07, t, { align: 'center', maxW: bw * 0.92 });
         });
-        stack(b, [[date(s.bestMonth.key + '-01', { month: 'long' }), 200, 'syne'], ['was your month', 92, 'syne'], [`${count(s.bestMonth.n, 'contribution')}, best week from ${date(s.bestWeek.start)}`, 42, 'body', 30]], 0.2, t);
+        stack(b, [[date(s.bestMonth.key + '-01', { month: 'long' }), 200, 'syne'], ['was your month', 92, 'syne'], [`${count(s.bestMonth.n, 'contribution')}. Best week of the year: from ${date(s.bestWeek.start)}`, 42, 'body', 30]], 0.2, t);
         slap(b, shout('month', s.bestMonth.n), 1, t);
       } },
       { len: 4.5, quiz: ask.week, look: 'neon', kind: 4, mask: 0, draw(a, b, t) {
@@ -409,9 +409,9 @@ export function createPlayer(canvas) {
         }
         slap(a, shout('twin', pal.pct), 0, t, 1.5, 0.04);
         const [dh, dme, dthem] = pal.differ;
-        stack(b, [['Your dev doppelgänger', 56], ...pal.name.split(' ').slice(0, 3).map(w => [w, 150, 'bric']), [`@${pal.login}`, 48, 'body', 6],
+        stack(b, [['Your dev doppelgänger', 56], ...pal.name.split(' ').slice(0, tall ? 2 : 3).map(w => [w, 150, 'bric']), [`@${pal.login}`, 48, 'body', 6],
           [`Closer to you than ${pal.pct}% of developer pairs`, 44, 'body', 24],
-          ...pal.same.map(([h, me, them], i) => [`Same: ${h.toLowerCase()}, you ${me}%, them ${them}%`, 40, 'body', i ? 8 : 20]),
+          ...pal.same.slice(0, tall ? 1 : 2).map(([h, me, them], i) => [`Same: ${h.toLowerCase()}, you ${me}%, them ${them}%`, 40, 'body', i ? 8 : 20]),
           [`Different: ${dh.toLowerCase()}, you ${dme}%, them ${dthem}%`, 40, 'body', 8]], 0.5, t);
       } },
       !pal?.login && { len: 5.5, look: 'ember', kind: 4, mask: 0, draw(a, b, t) {

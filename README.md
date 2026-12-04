@@ -3,6 +3,8 @@
 <p align="center"><b>Type any GitHub username. Watch the year play back.</b><br>
 Guess your stats. Meet your dev doppelgänger. Unwrap a gift. Walk away with a dev card.</p>
 
+<h3 align="center"><a href="https://github-wrapped-red.vercel.app">You think you know your own year. Squishy has the receipts. →</a></h3>
+
 <p align="center">
   <a href="https://github-wrapped-red.vercel.app"><img src="https://img.shields.io/badge/play%20yours-cdf06a?style=for-the-badge" alt="Play yours"></a>
   <a href="https://github-wrapped-red.vercel.app/?u=torvalds"><img src="https://img.shields.io/badge/watch%20Linus-9a8cff?style=for-the-badge" alt="Watch Linus Torvalds"></a>
@@ -23,6 +25,18 @@ Yours, theirs, anyone's. No sign-in. No install. Link straight to a story with `
 
 
 **Live:** [github-wrapped-red.vercel.app](https://github-wrapped-red.vercel.app) · **Mirror:** [aspire488.github.io/github-wrapped](https://aspire488.github.io/github-wrapped/)
+
+## What's new in v2.0
+
+- **Squishy**, the mascot, grew a personality: it breathes, blinks and pulls faces, suggests famous profiles if you don't know where to start, and tells you about typos in its own words.
+- **Sound.** A music loop and effects (whoosh, pop, number roll, boom, sparkle, card flip, shine), all made in code with the Web Audio API. On after your first tap, with a Mute button that is remembered.
+- **Effects** synced to the story: ray bursts when stickers and numbers land, a holo shine on the dev card, and a glow iris between cards instead of a fade to black.
+- **One share image** of your whole year in 4:5 for feeds, 1:1 for anywhere or 9:16 for stories, with your phone's share sheet or a download.
+- **Dev doppelgänger** replaces the code twin: about 120 well-known developers instead of 15, matched on how you work, with a calibrated percentage.
+- **Calmer pacing**, a one-line explainer on the dev card, and keyboard and screen reader fixes.
+- **Holds up under traffic:** each GitHub request is made once per visit, busy moments retry with a randomized wait, and static files are cached.
+
+The dev card formula did not change.
 
 ## Pull a legend
 
@@ -65,7 +79,7 @@ Total, time machine, personality, tags, place, dev doppelgänger, medals.
 
 <a href="https://github-wrapped-red.vercel.app/?u=sindresorhus"><img src="media/sindresorhus-screens.webp" width="100%" alt="Sindre Sorhus, seven screens: Squishy says hello, 6,351 contributions, biggest year yet, Marathoner, code twin DHH, medals, and a goodbye based on the score."></a>
 
-<sub>Made by this site from public GitHub data on December 3, 2026, so live numbers will have moved. Ratings measure public GitHub activity, not skill: <a href="#how-the-rating-works">how they work</a>. Nobody shown here is involved with or endorses this project.</sub>
+<sub>Made by this site from public GitHub data on December 3, 2026, before v2.0, so live numbers will have moved and the twin card is now the dev doppelgänger. Ratings measure public GitHub activity, not skill: <a href="#how-the-rating-works">how they work</a>. Nobody shown here is involved with or endorses this project.</sub>
 
 ## Guess before you open
 
@@ -78,7 +92,7 @@ Total, time machine, personality, tags, place, dev doppelgänger, medals.
 
 | You get | Which means |
 | --- | --- |
-| Up to 17 animated cards | your year, down to the day you look |
+| Up to 18 animated cards | your year, down to the day you look |
 | 4 guesses | how well do you know your own habits? |
 | A gift to unwrap | up to 6 medals, with confetti |
 | A personality | Marathoner, Late bloomer, Rare gem and five more |
@@ -88,7 +102,7 @@ Total, time machine, personality, tags, place, dev doppelgänger, medals.
 | A place | Tokyo, Kyoto, Rio, Lisbon or Reykjavik |
 | A time machine | every year you've been on GitHub |
 | Something to post | one share image in 4:5, 1:1 or 9:16, any card as a PNG, or the whole story as an MP4 |
-| Sound | a music loop and effects made in code, on by default after your first tap, with a Sound off button that is remembered |
+| Sound | a music loop and effects made in code, on by default after your first tap, with a Mute button that is remembered |
 
 ## How the rating works
 
@@ -140,7 +154,7 @@ Everyone gets the same treatment. There are no saved profiles. The page tries th
 1. `api/wrapped?user=NAME&year=YEAR`, a server route (Vercel). It needs a `GITHUB_TOKEN`, and adds top repos by commits, languages by commits and the most starred repo you sent a pull request to. Without a token, or if GitHub fails, the page moves on to 2.
 2. In the browser: the calendar and yearly totals from [github-contributions-api](https://github.com/grubersjoe/github-contributions-api), a third party service that receives the username, and the rest from GitHub's public API. GitHub limits that to 60 requests an hour per visitor. Past the limit the story still works, with fewer cards.
 
-Neither live link has a token today, so both use 2.
+Neither live link has a token today, so both use 2. When the calendar service is busy, the page waits and retries up to 3 times, a little randomly so a crowd does not retry in step, and Squishy says so if it still can't get through.
 
 The play count is kept by [Abacus](https://github.com/JasonLovesDoggo/abacus), a free third party counter. It gets a bare "add one" and, like any site, sees the visitor's IP address. Anyone could inflate a public counter, so treat it as a rough number.
 
@@ -159,9 +173,13 @@ To host the server route, import this repo in Vercel. `vercel.json` has the sett
 - `docs/shader.js`: one WebGL fragment shader draws the glow, grain, text shadow and progress bar.
 - `docs/player.js`: the cards. Every frame is a pure function of time.
 - `docs/rewards.js`: the rules behind the rewards, tags and dev card rating.
+- `docs/twin.js` and `docs/twins.js`: the dev doppelgänger match and the list it picks from.
+- `docs/blob.js`: Squishy, drawn on a canvas, with seven moods.
+- `docs/sound.js`: the music and effects, made in code. Nothing licensed, nothing to download.
+- `docs/recap.js`: the share image.
 - `docs/quiz.js`: the questions. They are part of the live story, not the saved video.
 - `docs/export.js`: steps time at 30 fps and encodes H.264 with [Mediabunny](https://mediabunny.dev) (MPL 2.0, in `docs/vendor`). Falls back to MediaRecorder.
 
 Not affiliated with GitHub, Spotify or GitFut.
 
-**Your commits told the story. Now go see what they said.**
+**Your commits told the story. [Now go see what they said →](https://github-wrapped-red.vercel.app)**

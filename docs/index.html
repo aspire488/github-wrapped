@@ -31,7 +31,7 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
 #next{inset:0 0 var(--foot) auto;width:66%}
 /* Controls are words on the card, in the card's ink. */
 footer{position:fixed;inset:auto 0 0;height:var(--foot);padding:0 var(--pad) env(safe-area-inset-bottom);display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:760px;margin:auto}
-footer button{min-height:48px;min-width:44px;white-space:nowrap}
+footer button{min-height:48px;min-width:44px;white-space:nowrap;font-weight:800;text-shadow:0 0 6px var(--base),0 0 12px var(--base)} /* a halo of the card colour keeps labels readable on bright glow */
 footer button:hover,.words button:hover{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
 #hint{position:fixed;inset:auto 0 calc(var(--foot) + 16px);text-align:center;font-size:30px;line-height:36px;font-weight:800;pointer-events:none}
 #words,#sizes{display:contents}
@@ -64,7 +64,7 @@ small{font-size:14px;line-height:20px;max-width:40em;text-wrap:pretty}
 #options button{min-height:64px;padding:8px 24px;border-radius:14px;background:var(--ink);color:var(--base);text-align:left;font-size:30px;line-height:36px;font-weight:800;overflow-wrap:anywhere;transition:transform .5s var(--curve),opacity .5s var(--curve);transform-origin:left}
 #options button:hover:enabled{transform:scaleX(1.03)}
 #options button:active:enabled{transform:scaleX(.97)}
-#options .wrong{opacity:.4}
+#options .wrong{opacity:.6}
 #options .picked.wrong{text-decoration:line-through;text-decoration-thickness:4px}
 #pick{display:flex;flex-wrap:wrap;gap:12px;max-width:640px}
 #years,#pick button{min-height:64px;padding:8px 24px;border-radius:14px;font-size:24px;line-height:32px;font-weight:800}
@@ -88,17 +88,19 @@ h2{font-size:12vw}
 #options button{min-height:72px}
 #say{flex-direction:column;align-items:flex-start;gap:16px}
 #blob{width:88px;height:88px}
-@media(max-height:700px){#say{gap:8px}#blob{width:56px;height:56px}#question{font-size:9vw}}
+@media(max-height:700px){#say{gap:8px}#blob{width:56px;height:56px}#question{font-size:9vw}#tryBlob{display:none}.try{font-size:14px;line-height:20px}#ask h1{font-size:40px;line-height:44px}}
+#pickHint{font-size:16px;line-height:24px;font-weight:600;opacity:.8}
 @media(max-height:600px){#blob{display:none}}
 #pick button{flex:1 1 100%}
 #years{font-size:18px;padding:8px 16px}
 }
-@media(max-width:380px){footer{font-size:14px;gap:8px}#years{font-size:16px;padding:8px 12px}}
+@media(max-width:380px){footer{font-size:14px;gap:8px}#user{font-size:28px}#years{font-size:16px;padding:8px 12px}}
 @media(max-height:500px){.screen{padding-block:32px;gap:12px}h1,h2{font-size:36px}#options{grid-template-columns:1fr 1fr}#options button{min-height:48px;font-size:20px;line-height:28px}}
 .try{display:flex;align-items:center;gap:16px;max-width:640px;font-size:16px;line-height:24px;font-weight:600}
 #tryBlob{position:static;flex:none;width:64px;height:64px}
 .try b{font-weight:800}
 .try button{font:inherit;min-height:44px;margin-right:16px;text-decoration:underline;text-underline-offset:3px}
+#recapShapes [aria-pressed=true]{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
 #recap h3{font-size:20px;line-height:28px;font-weight:800;margin-bottom:8px}
 #recapImg{display:block;max-height:38vh;max-width:100%;border-radius:12px;margin-block:12px}
 #recapOut a,#twinLink a,.ps a{color:inherit;font-weight:800}
@@ -126,7 +128,7 @@ h2{font-size:12vw}
 <button class="tap" id="next" type="button" aria-label="Next card"></button>
 <p id="hint" role="status" hidden>Tap to unwrap</p>
 <footer>
-<span id="words"><button id="play" type="button">Pause</button><button id="card" type="button">Save card</button><button id="video" type="button">Save video</button><button id="sound" type="button">Sound on</button><button id="more" type="button">More</button></span>
+<span id="words"><button id="play" type="button">Pause</button><button id="card" type="button">Save card</button><button id="video" type="button">Save video</button><button id="sound" type="button">Mute</button><button id="more" type="button">Wrap up</button></span>
 <span id="sizes" hidden><button id="tall" type="button">Tall 9:16</button><button id="wide" type="button">Wide 16:9</button><button id="back" type="button">Back</button></span>
 <span id="note" role="status" hidden></span><button id="share" type="button" hidden>Share</button><button id="done" type="button" hidden>Done</button>
 </footer>
@@ -134,6 +136,7 @@ h2{font-size:12vw}
 <section class="screen" id="quiz" hidden>
 <div id="say"><canvas id="blob" aria-hidden="true"></canvas><h2 id="question" role="status" tabindex="-1"></h2></div>
 <div id="options"></div>
+<p id="pickHint">Pick one to keep going.</p>
 </section>
 <section class="screen" id="end" hidden>
 <p id="score"></p>
@@ -142,7 +145,7 @@ h2{font-size:12vw}
 <p id="praise" role="status"></p>
 <div id="recap"><h3>Share your year as one image</h3>
 <div id="recapShapes" class="words"><button type="button" data-shape="portrait">Feed 4:5</button><button type="button" data-shape="square">Square 1:1</button><button type="button" data-shape="story">Story 9:16</button></div>
-<div id="recapOut" hidden><img id="recapImg" alt=""><div class="words"><button id="recapShare" type="button" hidden>Share</button><a id="recapSave" href="#">Download</a></div></div></div>
+<div id="recapOut" hidden aria-live="polite"><img id="recapImg" alt=""><div class="words"><button id="recapShare" type="button" hidden>Share</button><a id="recapSave" href="#">Download</a></div></div></div>
 <p id="twinLink" hidden>Your dev doppelgänger: <a href="#" target="_blank" rel="noopener"></a></p>
 <p id="endMsg" role="status"></p>
 <div class="words"><button id="replay" type="button">Watch again</button><button id="other" type="button">Someone else</button></div>

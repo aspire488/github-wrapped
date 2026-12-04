@@ -102,6 +102,7 @@ function react(mood) {
 
 // A question stops the story just before the card that answers it.
 function ask(i) {
+  $('pickHint').hidden = false;
   setPlaying(false);
   const { q, options, answer } = player.quiz(i);
   $('question').textContent = q;
@@ -109,17 +110,18 @@ function ask(i) {
   for (const b of $('options').children) b.addEventListener('click', () => {
     answers.set(i, b.textContent === answer);
     b.classList.add('picked');
+    $('pickHint').hidden = true;
     for (const o of $('options').children) { o.disabled = true; o.classList.toggle('wrong', o.textContent !== answer); }
     $('question').textContent = verdict(player.quiz(i), b.textContent, answers.size - 1);
     react(answers.get(i) ? 'proud' : 'oops'); sfx(answers.get(i) ? 'right' : 'wrong');
     setTimeout(() => {
       time = still ? player.settled(i) : player.start(i);
-      show('story'); setPlaying(!still); $('next').focus({ focusVisible: false });
+      show('story'); setPlaying(!still); $('next').focus();
     }, answers.get(i) ? 1800 : 3200); // a miss has more to read
   });
   show('quiz', i);
   react('think');
-  $('question').focus({ focusVisible: false });
+  $('question').focus();
 }
 function end(finished) {
   setPlaying(false);
@@ -138,7 +140,7 @@ function end(finished) {
   $('pick').hidden = years.length < 2;
   praise();
   show('end', player.cards - 1);
-  $('endTitle').focus({ focusVisible: false });
+  $('endTitle').focus();
 }
 
 const praise = () => { $('praise').textContent = yearShout(years, Number($('years').value), thisYear()); };
@@ -157,7 +159,7 @@ async function fetchUser(name, y) {
 async function make(name, y, msg) {
   if (loading) return;
   if (!/^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i.test(name)) { msg.textContent = name ? 'Squishy squints: that can’t be a GitHub username. Letters, numbers and single hyphens only.' : 'Squishy is waiting. Type a GitHub username first.'; oops(); return $('user').focus(); }
-  loading = true; $('go').disabled = true; $('main').setAttribute('aria-busy', 'true'); msg.textContent = `Reading ${name}’s ${y}`;
+  loading = true; $('go').setAttribute('aria-disabled', 'true'); $('main').setAttribute('aria-busy', 'true'); msg.textContent = `Reading ${name}’s ${y}`;
   try {
     const [data, past, signals] = await Promise.all([fetchUser(name, y), pastYears(name), factors(name, y)]);
     data.history = past; data.factors = signals;
@@ -179,11 +181,11 @@ async function make(name, y, msg) {
     document.title = `${login}’s ${year} in code`;
     canvas.setAttribute('aria-label', `${login} in ${year}: ${s.total.toLocaleString('en-US')} contributions, longest streak ${s.streak.n} days, ${s.status[0]}.`);
     msg.textContent = '';
-    show('story'); setPlaying(!still); $('next').focus({ focusVisible: false });
+    show('story'); setPlaying(!still); $('next').focus();
     $('hint').textContent = still ? 'Reduced motion is on. Press Play to animate.' : 'Tap to unwrap'; $('hint').hidden = !still;
     countPlay();
-  } catch (e) { msg.textContent = e instanceof TypeError ? 'Squishy can’t reach GitHub right now. Check your connection and try again.' : e.message; oops(); }
-  loading = false; $('go').disabled = false; $('main').removeAttribute('aria-busy');
+  } catch (e) { msg.textContent = ''; await new Promise(requestAnimationFrame); msg.textContent = e instanceof TypeError ? 'Squishy can’t reach GitHub right now. Check your connection and try again.' : e.message; oops(); }
+  loading = false; $('go').removeAttribute('aria-disabled'); $('main').removeAttribute('aria-busy');
 }
 
 // Adds one to the public story-play count. No username or GitHub data is sent.
@@ -243,9 +245,9 @@ $('form').addEventListener('submit', e => { e.preventDefault(); make($('user').v
 $('prev').addEventListener('click', () => step(-1));
 $('next').addEventListener('click', () => step(1));
 $('play').addEventListener('click', () => { still = false; $('hint').hidden = true; setPlaying(!playing); });
-$('video').addEventListener('click', () => { setPlaying(false); footer('sizes'); });
-$('back').addEventListener('click', () => footer('words'));
-$('done').addEventListener('click', () => footer('words'));
+$('video').addEventListener('click', () => { setPlaying(false); footer('sizes'); $('back').focus(); });
+$('back').addEventListener('click', () => { footer('words'); $('video').focus(); });
+$('done').addEventListener('click', () => { footer('words'); $('next').focus(); });
 $('more').addEventListener('click', () => end(false));
 $('tall').addEventListener('click', () => saveVideo('tall', 1080, 1920));
 $('wide').addEventListener('click', () => saveVideo('wide', 1920, 1080));
@@ -259,20 +261,20 @@ $('card').addEventListener('click', () => {
     return download(blob, `${login}-${year}-card-${i + 1}.png`);
   });
 });
-$('share').addEventListener('click', () => navigator.share({ files: [file] }).catch(e => { if (e.name !== 'AbortError') footer('note', `Not shared. ${e.message}`); }));
+$('share').addEventListener('click', () => navigator.share({ files: [file] }).catch(e => { if (e.name !== 'AbortError') footer('note', 'Squishy couldn’t open sharing here. Save it instead.'); }));
 $('replay').addEventListener('click', () => {
-  if (time >= player.duration) { time = still ? player.settled(0) : 0; opened = false; }
-  show('story'); setPlaying(!still);
+  if (time >= player.duration) { time = still ? player.settled(0) : 0; opened = false; answers = new Map(); } // a fresh run asks again
+  show('story'); setPlaying(!still); $('next').focus();
 });
 $('years').addEventListener('change', praise);
 $('pick').addEventListener('submit', e => { e.preventDefault(); make(login, Number($('years').value), $('endMsg')); });
 $('other').addEventListener('click', () => {
-  show('ask'); stopMusic(); history.replaceState(null, '', location.pathname); document.title = 'Your commits have been talking';
+  show('ask'); stopMusic(); canvas.setAttribute('aria-label', 'Animated colour'); history.replaceState(null, '', location.pathname); document.title = 'Your commits have been talking';
   $('user').value = ''; $('user').focus();
 });
-addEventListener('keydown', e => { if (scene !== 'story') return; if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); });
+addEventListener('keydown', e => { if (scene !== 'story' || e.altKey || e.ctrlKey || e.metaKey) return; if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); });
 // Sound is on by default. Browsers allow it only after a tap, so the first tap anywhere in a story starts it.
-const sound = () => { $('sound').textContent = muted ? 'Sound off' : 'Sound on'; };
+const sound = () => { $('sound').textContent = muted ? 'Unmute' : 'Mute'; }; // the label says what a tap does
 $('sound').addEventListener('click', () => { setMuted(!muted); sound(); if (playing) startMusic(); });
 addEventListener('pointerdown', () => { if (scene === 'story' && playing) startMusic(); });
 sound();
@@ -281,12 +283,13 @@ function pose(mood) { const c = $('tryBlob'), css = getComputedStyle(c); c.getCo
 function oops() { pose('oops'); $('tryBlob').classList.remove('pop'); void $('tryBlob').offsetWidth; $('tryBlob').classList.add('pop'); }
 pose('wink');
 $('user').addEventListener('input', () => pose('wink'));
-for (const b of document.querySelectorAll('[data-try]')) b.addEventListener('click', () => { $('user').value = b.dataset.try; $('form').requestSubmit(); });
+for (const b of document.querySelectorAll('[data-try]')) b.addEventListener('click', () => { if (loading) return; $('user').value = b.dataset.try; $('form').requestSubmit(); });
 
 // The share image: drawn fresh from the loaded story, in the shape the app wants.
 $('recapShapes').addEventListener('click', async e => {
   const shape = e.target.dataset?.shape;
   if (!shape) return;
+  for (const b of $('recapShapes').children) b.setAttribute('aria-pressed', String(b === e.target));
   const { data, s, avatar } = me, rated = rating(s, data), cv = document.createElement('canvas');
   drawRecap(cv, { login: data.login, name: data.name, year: data.year, total: s.total, active: s.active, streak: s.streak.n, status: s.status[0],
     tier: rated.tier, score: rated.score, langs: data.languages.map(l => l.name), medals: rewards(s, data), avatar, shout: shout('finale', s.total) }, shape);
@@ -300,7 +303,7 @@ $('recapShapes').addEventListener('click', async e => {
   $('recapShare').hidden = !navigator.canShare?.({ files: [file] });
   $('recapOut').hidden = false;
 });
-$('recapShare').addEventListener('click', () => navigator.share({ files: [file], text: 'My year in code: https://github-wrapped-red.vercel.app' }).catch(e => { if (e.name !== 'AbortError') $('endMsg').textContent = `Not shared. ${e.message}`; }));
+$('recapShare').addEventListener('click', () => navigator.share({ files: [file], text: 'My year in code: https://github-wrapped-red.vercel.app' }).catch(e => { if (e.name !== 'AbortError') $('endMsg').textContent = 'Squishy couldn’t open sharing here. Use Download instead.'; }));
 
 try {
   player = createPlayer(canvas);

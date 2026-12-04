@@ -47,7 +47,8 @@ export function tags(s, data) {
 // Where this year's rhythm would live: [name, latitude, longitude, vibe, the numbers behind it]
 export function place(s, data) {
   const often = s.active / data.days.length >= 0.5, each = s.total / s.active, hard = each >= 8, weekend = weekendShare(s);
-  const why = `Active ${Math.round(s.active / data.days.length * 100)}% of days, ${each.toFixed(1)} contributions each time`;
+  const pct = Math.round(s.active / data.days.length * 100), per = Number.isInteger(each) ? each : each.toFixed(1);
+  const why = `${pct ? `Active ${pct}% of days` : `Active on ${s.active} day${s.active === 1 ? '' : 's'}`}, ${per} contribution${per == 1 ? '' : 's'} each time`;
   if (weekend >= 45) return ['Rio', -22.9, -43.2, 'Comes alive at the weekend', `${weekend}% of your year came on weekends`];
   if (often) return hard ? ['Tokyo', 35.7, 139.7, 'Bright, busy, never quite asleep', why] : ['Kyoto', 35, 135.8, 'Small careful work, again and again', why];
   return hard ? ['Reykjavik', 64.1, -21.9, 'Quiet for ages, then it erupts', why] : ['Lisbon', 38.7, -9.1, 'Unhurried, and gets there anyway', why];
