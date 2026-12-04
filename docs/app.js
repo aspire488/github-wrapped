@@ -1,8 +1,10 @@
 import { createPlayer, loadAvatar, loadFonts } from './player.js';
 import { factors, fromBrowser, history as pastYears, inYear, thisYear } from './github.js';
-import { stats } from './stats.js';
-import { activeYears, twin, yearShout } from './rewards.js';
-import { TWINS } from './twins.js';
+import { activeYears, rating, rewards, shout, yearShout } from './rewards.js';
+import { features, findTwin } from './twin.js';
+import { INDEX } from './twins.js';
+import { muted, setMuted, sfx, startMusic, stopMusic } from './sound.js';
+import { drawRecap } from './recap.js';
 import { blob } from './blob.js';
 import { verdict } from './quiz.js';
 import { exportVideo } from './export.js';
@@ -12,7 +14,8 @@ const canvas = $('stage');
 let still = matchMedia('(prefers-reduced-motion: reduce)').matches; // pressing Play overrides it
 const coarse = matchMedia('(pointer: coarse)').matches;
 let side = 1080, gaps = []; // preview short side in pixels, and recent frame times
-let player, login, year, years = [], file, worn, scene = 'ask', glow = null;
+let player, login, year, years = [], file, worn, scene = 'ask', glow = null, me = null;
+let cueCard = -1, cueAt = 0;
 let time = 0, playing = false, last = 0, busy = false, loading = false, answers = new Map(), opened = false, drift = 0;
 
 // The same starburst as the status card.
@@ -35,6 +38,7 @@ function paint() {
 function setPlaying(on) {
   playing = on; last = performance.now();
   $('play').textContent = on ? 'Pause' : 'Play';
+  on ? startMusic() : stopMusic();
 }
 const waiting = () => scene === 'story' && playing && !opened && player.hold(player.cardAt(time)) <= time - player.start(player.cardAt(time)) + 1e-6;
 const unanswered = i => player.quiz(i) && !answers.has(i);
@@ -42,12 +46,17 @@ function loop(now) {
   if (!busy && (playing || (scene !== 'story' && !still))) {
     if (playing) {
       const before = player.cardAt(time);
-      const dt = Math.max(0, now - last) / 1000;
+      const dt = Math.min(0.1, Math.max(0, now - last) / 1000);
       if (waiting()) player.drift = drift += dt; else time += dt;
       const i = player.cardAt(time);
       // The gift stays shut until it is tapped.
       if (!opened && player.hold(i)) time = Math.min(time, player.start(i) + player.hold(i));
-      $('hint').textContent = 'Tap to unwrap'; $('hint').hidden = !waiting();
+      if (waiting() === $('hint').hidden) { $('hint').textContent = 'Tap to unwrap'; $('hint').hidden = !waiting(); }
+      if (i !== before) sfx(player.quiz(i)?.q === 'Guess your dev card' ? 'reveal' : 'card');
+      // Effects the card itself scheduled (a sticker landing, a number stopping) play as the clock passes them.
+      const local = time - player.start(i);
+      if (i === cueCard) for (const [name, at] of player.cues) if (cueAt < at && at <= local) sfx(name);
+      cueCard = i; cueAt = local;
       if (time >= player.duration) end(true);
       else if (i !== before && unanswered(i)) ask(i);
     }
@@ -102,7 +111,7 @@ function ask(i) {
     b.classList.add('picked');
     for (const o of $('options').children) { o.disabled = true; o.classList.toggle('wrong', o.textContent !== answer); }
     $('question').textContent = verdict(player.quiz(i), b.textContent, answers.size - 1);
-    react(answers.get(i) ? 'happy' : 'oops');
+    react(answers.get(i) ? 'proud' : 'oops'); sfx(answers.get(i) ? 'right' : 'wrong');
     setTimeout(() => {
       time = still ? player.settled(i) : player.start(i);
       show('story'); setPlaying(!still); $('next').focus({ focusVisible: false });
@@ -115,8 +124,13 @@ function ask(i) {
 function end(finished) {
   setPlaying(false);
   if (finished) time = player.duration;
+  if (finished) sfx('fanfare');
   const right = [...answers.values()].filter(Boolean).length;
-  $('score').textContent = answers.size ? `You got ${right} of ${answers.size} right. ${right === answers.size ? 'Bravo, you know you.' : right ? 'Not bad, mahn.' : 'You’re full of surprises.'}` : '';
+  $('recapOut').hidden = true;
+  const pal = me.data.twin;
+  $('twinLink').hidden = !pal?.login;
+  if (pal?.login) Object.assign($('twinLink').querySelector('a'), { href: `https://github.com/${pal.login}`, textContent: `@${pal.login}` });
+  $('score').textContent = answers.size ? `You got ${right} of ${answers.size} right. ${right === answers.size ? 'Bravo, you know you.' : right ? 'Not bad at all.' : 'You’re full of surprises.'}` : '';
   $('endMsg').textContent = '';
   $('replay').textContent = time >= player.duration ? 'Watch again' : 'Back to the story';
   $('years').replaceChildren(...years.map(([y, n]) => new Option(`${y}, ${n.toLocaleString('en-US')} contribution${n === 1 ? '' : 's'}`, y, false, y === year)));
@@ -130,10 +144,10 @@ function end(finished) {
 const praise = () => { $('praise').textContent = yearShout(years, Number($('years').value), thisYear()); };
 
 async function fetchUser(name, y) {
-  const r = await fetch(`api/wrapped?user=${encodeURIComponent(name)}&year=${y}`);
+  const r = await fetch(`api/wrapped?user=${encodeURIComponent(name.toLowerCase())}&year=${y}`);
   if ((r.headers.get('content-type') || '').includes('json')) {
     const body = await r.json();
-    if (!r.ok) throw new Error(body.error);
+    if (!r.ok) throw new Error(body.error || `GitHub said no (${r.status}). Try again in a minute.`);
     return body;
   }
   // No server route, or it cannot answer: use public sources.
@@ -142,8 +156,8 @@ async function fetchUser(name, y) {
 
 async function make(name, y, msg) {
   if (loading) return;
-  if (!/^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i.test(name)) { msg.textContent = 'Type a GitHub username: letters, numbers and single hyphens.'; return $('user').focus(); }
-  loading = true; msg.textContent = `Reading ${name}’s ${y}`;
+  if (!/^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i.test(name)) { msg.textContent = name ? 'Squishy squints: that can’t be a GitHub username. Letters, numbers and single hyphens only.' : 'Squishy is waiting. Type a GitHub username first.'; oops(); return $('user').focus(); }
+  loading = true; $('go').disabled = true; $('main').setAttribute('aria-busy', 'true'); msg.textContent = `Reading ${name}’s ${y}`;
   try {
     const [data, past, signals] = await Promise.all([fetchUser(name, y), pastYears(name), factors(name, y)]);
     data.history = past; data.factors = signals;
@@ -151,11 +165,14 @@ async function make(name, y, msg) {
     const active = past.findLast(([p, n]) => p < y && n);
     // The year picker comes after a story, so a quiet year at the opening would be a dead end.
     if (!data.days.some(d => d[1]) && active && msg === $('msg')) { loading = false; return make(name, active[0], msg); }
-    if (!data.days.some(d => d[1])) throw new Error(`${data.login} has no public contributions in ${y}.`);
-    const pal = twin(stats(data.days), data, TWINS);
-    const [avatar, twinFace] = await Promise.all([loadAvatar(data.avatar), loadAvatar(`https://avatars.githubusercontent.com/u/${pal.id}?s=460`), loadFonts().catch(() => {})]);
+    if (!data.days.some(d => d[1])) throw new Error(`Squishy found ${data.login}, but no public contributions in ${y}. Nothing to unwrap yet.`);
+    data.twin = findTwin(features(data.days, data.languages), data.login, INDEX, 0); // always the closest famous face, unless the year is too quiet
+    data.twinPool = INDEX.rows.length;
+    const twinId = Number.isInteger(data.twin?.id) ? data.twin.id : null;
+    const [avatar, twinFace] = await Promise.all([loadAvatar(data.avatar), twinId && loadAvatar(`https://avatars.githubusercontent.com/u/${twinId}?s=460`), loadFonts().catch(() => {})]);
     data.twinFace = twinFace;
     const s = player.load(data, avatar);
+    me = { data, s, avatar };
     login = data.login; year = y; years = activeYears(past, y, s.total); file = null; answers = new Map(); opened = false; player.drift = drift = 0;
     time = still ? player.settled(0) : 0;
     history.replaceState(null, '', `?u=${login}&y=${year}`);
@@ -165,8 +182,8 @@ async function make(name, y, msg) {
     show('story'); setPlaying(!still); $('next').focus({ focusVisible: false });
     $('hint').textContent = still ? 'Reduced motion is on. Press Play to animate.' : 'Tap to unwrap'; $('hint').hidden = !still;
     countPlay();
-  } catch (e) { msg.textContent = e instanceof TypeError ? 'GitHub could not be reached. Check your connection and try again.' : e.message; }
-  loading = false;
+  } catch (e) { msg.textContent = e instanceof TypeError ? 'Squishy can’t reach GitHub right now. Check your connection and try again.' : e.message; oops(); }
+  loading = false; $('go').disabled = false; $('main').removeAttribute('aria-busy');
 }
 
 // Adds one to the public story-play count. No username or GitHub data is sent.
@@ -213,7 +230,7 @@ async function save(w, h, work) {
   player.resize(w, h);
   const awake = await navigator.wakeLock?.request('screen').catch(() => null); // a sleeping phone stops the render
   let result;
-  try { result = await work(); } catch (e) { result = `Not saved. ${e.message}`; }
+  try { result = await work(); } catch (e) { result = `Not saved. ${e.message}`; file = null; }
   awake?.release().catch(() => {});
   busy = false; fit(); footer('note', result);
 }
@@ -250,10 +267,40 @@ $('replay').addEventListener('click', () => {
 $('years').addEventListener('change', praise);
 $('pick').addEventListener('submit', e => { e.preventDefault(); make(login, Number($('years').value), $('endMsg')); });
 $('other').addEventListener('click', () => {
-  show('ask'); history.replaceState(null, '', location.pathname); document.title = 'Your commits have been talking';
+  show('ask'); stopMusic(); history.replaceState(null, '', location.pathname); document.title = 'Your commits have been talking';
   $('user').value = ''; $('user').focus();
 });
-addEventListener('keydown', e => { if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); });
+addEventListener('keydown', e => { if (scene !== 'story') return; if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); });
+// Sound is on by default. Browsers allow it only after a tap, so the first tap anywhere in a story starts it.
+const sound = () => { $('sound').textContent = muted ? 'Sound off' : 'Sound on'; };
+$('sound').addEventListener('click', () => { setMuted(!muted); sound(); if (playing) startMusic(); });
+addEventListener('pointerdown', () => { if (scene === 'story' && playing) startMusic(); });
+sound();
+// Squishy points at a few famous profiles on the first screen, and pulls a face when something goes wrong.
+function pose(mood) { const c = $('tryBlob'), css = getComputedStyle(c); c.getContext('2d').clearRect(0, 0, 160, 160); blob(c.getContext('2d'), 80, 80, 140, mood, css.getPropertyValue('--ink'), css.getPropertyValue('--base')); }
+function oops() { pose('oops'); $('tryBlob').classList.remove('pop'); void $('tryBlob').offsetWidth; $('tryBlob').classList.add('pop'); }
+pose('wink');
+$('user').addEventListener('input', () => pose('wink'));
+for (const b of document.querySelectorAll('[data-try]')) b.addEventListener('click', () => { $('user').value = b.dataset.try; $('form').requestSubmit(); });
+
+// The share image: drawn fresh from the loaded story, in the shape the app wants.
+$('recapShapes').addEventListener('click', async e => {
+  const shape = e.target.dataset?.shape;
+  if (!shape) return;
+  const { data, s, avatar } = me, rated = rating(s, data), cv = document.createElement('canvas');
+  drawRecap(cv, { login: data.login, name: data.name, year: data.year, total: s.total, active: s.active, streak: s.streak.n, status: s.status[0],
+    tier: rated.tier, score: rated.score, langs: data.languages.map(l => l.name), medals: rewards(s, data), avatar, shout: shout('finale', s.total) }, shape);
+  const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+  if (!blob) return ($('endMsg').textContent = 'The image did not render. Try again.');
+  file = new File([blob], `${data.login}-${data.year}-${shape}.png`, { type: 'image/png' });
+  URL.revokeObjectURL($('recapImg').src);
+  $('recapImg').src = URL.createObjectURL(blob);
+  $('recapImg').alt = `${data.login}’s ${data.year} on one image: ${s.total.toLocaleString('en-US')} contributions, ${rated.tier} dev card.`;
+  $('recapSave').href = $('recapImg').src; $('recapSave').download = file.name;
+  $('recapShare').hidden = !navigator.canShare?.({ files: [file] });
+  $('recapOut').hidden = false;
+});
+$('recapShare').addEventListener('click', () => navigator.share({ files: [file], text: 'My year in code: https://github-wrapped-red.vercel.app' }).catch(e => { if (e.name !== 'AbortError') $('endMsg').textContent = `Not shared. ${e.message}`; }));
 
 try {
   player = createPlayer(canvas);

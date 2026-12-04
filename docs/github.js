@@ -1,3 +1,11 @@
+// One request per URL for the whole visit: a year switch or a replay reuses answers. Refusals are not kept, so they retry.
+const asked = new Map();
+const json = path => {
+  const key = path.toLowerCase();
+  if (!asked.has(key)) asked.set(key, fetch(`https://api.github.com/${path}`).then(r => (r.ok ? r.json() : Promise.reject(r.status))).catch(() => { asked.delete(key); return null; }));
+  return asked.get(key);
+};
+
 // Everything that needs no token, for when the server route is missing or cannot answer.
 export const shares = weights => {
   const total = Object.values(weights).reduce((a, b) => a + b, 0);
@@ -12,7 +20,6 @@ export const inYear = (days, year, today = localDate(new Date())) => days.filter
 
 // days comes from the caller. If GitHub rate limits the rest, the calendar alone still makes a story.
 export async function publicProfile(login, year, days) {
-  const json = path => fetch(`https://api.github.com/${path}`).then(r => (r.ok ? r.json() : null)).catch(() => null);
   const prQuery = encodeURIComponent(`type:pr is:public author:${login} -user:${login} created:${year}-01-01..${year}-12-31`);
   const [user, repos, prs] = await Promise.all([
     json(`users/${login}`),
@@ -32,9 +39,20 @@ export async function publicProfile(login, year, days) {
   };
 }
 
+// Busy moments: the calendar service allows a few reads a second, so a refusal (429) or a hiccup (5xx) waits and tries again.
+async function patient(url, tries = 3) {
+  for (let n = 1; ; n++) {
+    const r = await fetch(url, { signal: AbortSignal.timeout(10000) }).catch(e => (n < tries ? null : Promise.reject(e)));
+    if (r && (r.ok || r.status === 404 || (r.status !== 429 && r.status < 500) || n >= tries)) return r;
+    const wait = Number(r?.headers.get('retry-after')) || n * 1.5 + Math.random(); // jitter, so a crowd does not retry in step
+    await new Promise(done => setTimeout(done, Math.min(wait, 8) * 1000));
+  }
+}
+
 export async function calendar(login, year) {
-  const r = await fetch(`https://github-contributions-api.jogruber.de/v4/${encodeURIComponent(login)}?y=${year}`);
-  if (r.status === 404) throw new Error(`GitHub has no user called ${login}.`);
+  const r = await patient(`https://github-contributions-api.jogruber.de/v4/${encodeURIComponent(login)}?y=${year}`);
+  if (r.status === 429) throw new Error('Squishy says: lots of people are unwrapping right now. Give it a minute and try again.');
+  if (r.status === 404) throw new Error(`Squishy looked everywhere: nobody called ${login} lives on GitHub. A typo, maybe?`);
   if (!r.ok) throw new Error('The contribution calendar did not load. Try again in a minute.');
   return inYear((await r.json()).contributions.map(d => [d.date, d.count]), year);
 }
@@ -42,14 +60,13 @@ export async function calendar(login, year) {
 // [[2025, 2], [2026, 1323]]. Only the time machine card needs it, so a failure just drops that card.
 export async function history(login) {
   try {
-    const r = await fetch(`https://github-contributions-api.jogruber.de/v4/${encodeURIComponent(login)}?y=all`, { signal: AbortSignal.timeout(6000) });
+    const r = await patient(`https://github-contributions-api.jogruber.de/v4/${encodeURIComponent(login)}?y=all`, 2);
     return r.ok ? Object.entries((await r.json()).total).map(([y, n]) => [Number(y), n]).sort((a, b) => a[0] - b[0]) : [];
   } catch { return []; }
 }
 
 // Signals for the dev card that the calendar cannot give. Anything GitHub refuses stays null.
 export async function factors(login, year) {
-  const json = path => fetch(`https://api.github.com/${path}`).then(r => (r.ok ? r.json() : null)).catch(() => null);
   const q = encodeURIComponent;
   const [user, repos, reviews] = await Promise.all([
     json(`users/${login}`),

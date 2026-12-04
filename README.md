@@ -1,7 +1,7 @@
 <h1 align="center">Your commits have been talking.</h1>
 
 <p align="center"><b>Type any GitHub username. Watch the year play back.</b><br>
-Guess your stats. Meet your code twin. Unwrap a gift. Walk away with a dev card.</p>
+Guess your stats. Meet your dev doppelgänger. Unwrap a gift. Walk away with a dev card.</p>
 
 <p align="center">
   <a href="https://github-wrapped-red.vercel.app"><img src="https://img.shields.io/badge/play%20yours-cdf06a?style=for-the-badge" alt="Play yours"></a>
@@ -9,7 +9,7 @@ Guess your stats. Meet your code twin. Unwrap a gift. Walk away with a dev card.
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-8b9cff?style=for-the-badge" alt="MIT License"></a>
 </p>
 
-<p align="center"><a href="https://github-wrapped-red.vercel.app"><img src="media/preview.webp" width="880" alt="Four moments from a story: Squash the mascot says hello, the contribution count, the dev card and the goodbye, all from Linus Torvalds. Click to play."></a></p>
+<p align="center"><a href="https://github-wrapped-red.vercel.app"><img src="media/preview.webp" width="880" alt="Four moments from a story: Squishy the mascot says hello, the contribution count, the dev card and the goodbye, all from Linus Torvalds. Click to play."></a></p>
 
 ## Stories played
 
@@ -39,31 +39,31 @@ Tap a card to play their 2026.
 
 ### Then watch the rest of their year
 
-Total, time machine, personality, tags, place, code twin, medals.
+Total, time machine, personality, tags, place, dev doppelgänger, medals.
 
 **Linus Torvalds** · [play it](https://github-wrapped-red.vercel.app/?u=torvalds)
 
-<a href="https://github-wrapped-red.vercel.app/?u=torvalds"><img src="media/torvalds-screens.webp" width="100%" alt="Linus Torvalds, seven screens: Squash says hello, 3,728 contributions, biggest year yet, Marathoner, code twin Simon Willison, medals, and a goodbye based on the score."></a>
+<a href="https://github-wrapped-red.vercel.app/?u=torvalds"><img src="media/torvalds-screens.webp" width="100%" alt="Linus Torvalds, seven screens: Squishy says hello, 3,728 contributions, biggest year yet, Marathoner, code twin Simon Willison, medals, and a goodbye based on the score."></a>
 
 **Andrej Karpathy** · [play it](https://github-wrapped-red.vercel.app/?u=karpathy)
 
-<a href="https://github-wrapped-red.vercel.app/?u=karpathy"><img src="media/karpathy-screens.webp" width="100%" alt="Andrej Karpathy, seven screens: Squash says hello, 362 contributions, biggest year 2024, Fast starter, code twin Dan Abramov, medals, and a goodbye based on the score."></a>
+<a href="https://github-wrapped-red.vercel.app/?u=karpathy"><img src="media/karpathy-screens.webp" width="100%" alt="Andrej Karpathy, seven screens: Squishy says hello, 362 contributions, biggest year 2024, Fast starter, code twin Dan Abramov, medals, and a goodbye based on the score."></a>
 
 **ThePrimeagen** · [play it](https://github-wrapped-red.vercel.app/?u=ThePrimeagen)
 
-<a href="https://github-wrapped-red.vercel.app/?u=ThePrimeagen"><img src="media/theprimeagen-screens.webp" width="100%" alt="ThePrimeagen, seven screens: Squash says hello, 8,424 contributions, biggest year yet, Marathoner, code twin George Hotz, medals, and a goodbye based on the score."></a>
+<a href="https://github-wrapped-red.vercel.app/?u=ThePrimeagen"><img src="media/theprimeagen-screens.webp" width="100%" alt="ThePrimeagen, seven screens: Squishy says hello, 8,424 contributions, biggest year yet, Marathoner, code twin George Hotz, medals, and a goodbye based on the score."></a>
 
 **PewDiePie** · [play it](https://github-wrapped-red.vercel.app/?u=pewdiepie-archdaemon)
 
-<a href="https://github-wrapped-red.vercel.app/?u=pewdiepie-archdaemon"><img src="media/pewdiepie-screens.webp" width="100%" alt="PewDiePie, seven screens: Squash says hello, 1,551 contributions, biggest year yet, Sprinter, code twin Dan Abramov, medals, and a goodbye based on the score."></a>
+<a href="https://github-wrapped-red.vercel.app/?u=pewdiepie-archdaemon"><img src="media/pewdiepie-screens.webp" width="100%" alt="PewDiePie, seven screens: Squishy says hello, 1,551 contributions, biggest year yet, Sprinter, code twin Dan Abramov, medals, and a goodbye based on the score."></a>
 
 **Theo, t3dotgg** · [play it](https://github-wrapped-red.vercel.app/?u=t3dotgg)
 
-<a href="https://github-wrapped-red.vercel.app/?u=t3dotgg"><img src="media/t3dotgg-screens.webp" width="100%" alt="Theo, t3dotgg, seven screens: Squash says hello, 51,918 contributions, biggest year yet, Marathoner, code twin Sindre Sorhus, medals, and a goodbye based on the score."></a>
+<a href="https://github-wrapped-red.vercel.app/?u=t3dotgg"><img src="media/t3dotgg-screens.webp" width="100%" alt="Theo, t3dotgg, seven screens: Squishy says hello, 51,918 contributions, biggest year yet, Marathoner, code twin Sindre Sorhus, medals, and a goodbye based on the score."></a>
 
 **Sindre Sorhus** · [play it](https://github-wrapped-red.vercel.app/?u=sindresorhus)
 
-<a href="https://github-wrapped-red.vercel.app/?u=sindresorhus"><img src="media/sindresorhus-screens.webp" width="100%" alt="Sindre Sorhus, seven screens: Squash says hello, 6,351 contributions, biggest year yet, Marathoner, code twin DHH, medals, and a goodbye based on the score."></a>
+<a href="https://github-wrapped-red.vercel.app/?u=sindresorhus"><img src="media/sindresorhus-screens.webp" width="100%" alt="Sindre Sorhus, seven screens: Squishy says hello, 6,351 contributions, biggest year yet, Marathoner, code twin DHH, medals, and a goodbye based on the score."></a>
 
 <sub>Made by this site from public GitHub data on December 3, 2026, so live numbers will have moved. Ratings measure public GitHub activity, not skill: <a href="#how-the-rating-works">how they work</a>. Nobody shown here is involved with or endorses this project.</sub>
 
@@ -83,11 +83,12 @@ Total, time machine, personality, tags, place, code twin, medals.
 | A gift to unwrap | up to 6 medals, with confetti |
 | A personality | Marathoner, Late bloomer, Rare gem and five more |
 | A dev card | 8 levels from Spark to Legend, earned from six different stats |
-| Squash, the mascot | Your loudest fan. Says hello, peeks over every card ("Deyumn. That much?!"), says oopsie when you guess wrong, cheers up quiet years and says goodbye based on your score |
-| A code twin | the famous developer who works most like you |
+| Squishy, the mascot | Your loudest fan. Breathes, blinks, says hello, peeks over every card, says oopsie when you guess wrong, cheers up quiet years, pulls a face at typos and says goodbye based on your score |
+| A dev doppelgänger | the well-known developer, out of about 120, who works most like you |
 | A place | Tokyo, Kyoto, Rio, Lisbon or Reykjavik |
 | A time machine | every year you've been on GitHub |
-| Something to post | any card as a PNG, or the whole story as an MP4 |
+| Something to post | one share image in 4:5, 1:1 or 9:16, any card as a PNG, or the whole story as an MP4 |
+| Sound | a music loop and effects made in code, on by default after your first tap, with a Sound off button that is remembered |
 
 ## How the rating works
 
@@ -126,9 +127,11 @@ Linus: `(82×25 + 90×20 + 99×20 + 98×10 + 44×5) / 80 = 87.9`. Karpathy: `(62
 
 Known limits: private work is invisible, and kernel patches sent by email are not pull requests. If GitHub refuses a number, usually because of its hourly limit, that stat shows `?` and takes the place of the dropped one, so a score can move between visits.
 
-## How the code twin works
+## How the dev doppelgänger works
 
-It compares how you work, not how much: share of days active, share on weekends, share in your 10 biggest days, share in the last 90 days, and share on your favourite weekday. The closest of 15 well known developers wins, and you can never be your own twin. The match is `100 × (1 − root mean square difference)` over all five. The card shows the three you have most in common. Their habits are a snapshot of 2026 in [twins.js](docs/twins.js), rebuilt with `node make-twins.mjs`.
+It compares how you work, not how much or how famous: which weekdays and months your contributions fall on, the share of days active, weeks with any work, weekends, your 10 biggest days, the last 90 days, your longest streak, and the languages of repos you pushed to this year. Shares, not totals, so a 50-contribution year can match a 5,000-contribution one.
+
+The candidates are a fixed list of about 120 well-known developers in [make-twins.mjs](make-twins.mjs). Fame only decides who is on the list; followers and stars are never part of the match. People with a quiet public 2026 drop out, and you can never be your own doppelgänger. The percentage is calibrated: "closer to you than N% of pairs" means your match is closer than N% of random pairs from the same list. The list is baked into [twins.js](docs/twins.js), rebuilt with `GITHUB_TOKEN=... node make-twins.mjs`. A year with fewer than 10 contributions or 5 active days is too quiet to compare, and the card says so.
 
 ## Where the data comes from
 

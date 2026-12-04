@@ -45,9 +45,12 @@ void main(){
  float g=hash(floor(gl_FragCoord.xy*1080./min(uRes.x,uRes.y))+mod(uFrame,61.)*17.3)-.5;
  c+=g*(.035+.15*max(v,win*.8));
  vec4 tx=texture2D(uText,uv);
- c=(c*(1.-tx.a)+tx.rgb)*uFade;
+ c=c*(1.-tx.a)+tx.rgb;
+ // Between cards the glow floods in from the edges and opens again like an iris, instead of a dip to black.
+ float d=length((uv-.5)*uRes/max(uRes.x,uRes.y)),edge=uFade*.9;
+ c=mix(c,ramp(.45+.55*f),smoothstep(edge-.25,edge,d));
  float u=min(uRes.x,uRes.y),e=.045*u,x=(gl_FragCoord.x-e)/(uRes.x-2.*e)*uCount,y=uRes.y-gl_FragCoord.y-e;
  if(x>0.&&x<uCount&&y>0.&&y<.0055*u&&fract(x)>.04&&fract(x)<.96){
-  float lum=dot(uRamp[0],vec3(.3,.6,.1))*uFade;
+  float lum=dot(uRamp[0],vec3(.3,.6,.1));
   c=mix(c,vec3(lum>.45?0.:1.),x<uProg?.95:.3);}
  gl_FragColor=vec4(c,1.);}`;

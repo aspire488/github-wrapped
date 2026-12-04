@@ -19,7 +19,7 @@ export function rewards(s, data) {
   const { openSource: o, languages: l, days } = data, gap = comeback(days), weekend = weekendShare(s);
   const add = (name, value, why) => name && [value, name, why];
   return [
-    add(level(s.total, [[1, 'First sparks'], [100, 'Century club'], [500, 'Five hundred club'], [1000, 'Thousand club'], [5000, 'Commit royalty']]), fmt(s.total), s.total >= 1000 ? 'contributions. Deyumn.' : 'contributions. Bravo.'),
+    add(level(s.total, [[1, 'First sparks'], [100, 'Century club'], [500, 'Five hundred club'], [1000, 'Thousand club'], [5000, 'Commit royalty']]), fmt(s.total), 'contributions'),
     add(level(s.streak.n, [[3, 'Warm streak'], [7, 'Week on fire'], [21, 'Unstoppable'], [50, 'Iron streak'], [100, 'Eternal flame']]), fmt(s.streak.n), 'days in a row, no excuses'),
     add(level(s.bestDay[1], [[10, 'Big day'], [25, 'Deep focus'], [50, 'Keyboard smoke']]), fmt(s.bestDay[1]), 'in one day. Who does that?'),
     add(o && level(o.prs, [[1, 'Good neighbour'], [10, 'Open source regular'], [50, 'Everyone’s hero']]), o && fmt(o.prs), o?.prs === 1 ? 'pull request in the OSS ledger' : 'pull requests in the OSS ledger'),
@@ -54,20 +54,6 @@ export function place(s, data) {
 }
 
 // How a year was worked, not how much: each habit is 0 to 1, so nobody needs big numbers to match.
-export const HABITS = ['Days active', 'On weekends', 'In the top 10 days', 'In the last 90 days', 'On the favourite weekday'];
-export function habits(s, days) {
-  const sum = list => list.reduce((n, d) => n + d[1], 0);
-  return [s.active / days.length, (s.week[5] + s.week[6]) / s.total, sum([...days].sort((a, b) => b[1] - a[1]).slice(0, 10)) / s.total, sum(days.slice(-90)) / s.total, Math.max(...s.week) / s.total];
-}
-// The famous developer whose habits sit closest. Never yourself.
-export function twin(s, data, people) {
-  const mine = habits(s, data.days);
-  const [best] = people.filter(p => p[0].toLowerCase() !== data.login.toLowerCase())
-    .map(([login, name, id, theirs]) => ({ login, name, id, match: Math.round(100 * (1 - Math.sqrt(mine.reduce((n, v, i) => n + (v - theirs[i]) ** 2, 0) / mine.length))),
-      rows: HABITS.map((h, i) => [h, Math.round(mine[i] * 100), Math.round(theirs[i] * 100)]).sort((a, b) => Math.abs(a[1] - a[2]) - Math.abs(b[1] - b[2])) }))
-    .sort((a, b) => b.match - a.match);
-  return best;
-}
 
 export const TIERS = [[0, 'Spark'], [40, 'Bronze'], [50, 'Silver'], [60, 'Gold'], [70, 'Platinum'], [80, 'Diamond'], [90, 'Holo'], [95, 'Legend']];
 // Four neighbouring tiers, with the right one in a spot that depends on the score.
@@ -78,28 +64,28 @@ export function tierQuiz({ score, tier }) {
 
 // The sticker slapped on a card, picked by the number under it. Small numbers get a cheer, never a joke at their expense.
 const SHOUTS = {
-  total: [[1, 'Small start. Big energy.'], [10, 'Every commit counts here'], [50, 'Quietly building. Respect.'], [100, 'Okay, we see you'], [500, 'Bravo. You really did that'], [1000, 'Deyumn. That much?!'], [5000, 'Touch grass. Respectfully.'], [20000, 'Are you even human?']],
+  total: [[1, 'Small start. Big energy.'], [10, 'Every commit counts here'], [50, 'Quietly building. Respect.'], [100, 'Okay, we see you'], [500, 'Bravo. You really did that'], [1000, 'Deyumn. That much?!'], [5000, 'Main character year'], [20000, 'Legend behaviour, honestly']],
   day: [[1, 'One good day is a win'], [4, 'Small steps, real progress'], [10, 'Fully locked in'], [25, 'Somebody check the keyboard'], [50, 'Your keyboard filed a complaint'], [200, 'That was ONE day?!']],
-  streak: [[1, 'One day at a time. You got this'], [2, 'Two in a row. That’s how it starts'], [3, 'Warming up'], [7, 'A whole week. Bravo'], [21, 'Three weeks. Zero excuses'], [50, 'Your calendar is scared'], [100, 'Deyumn. Do you sleep?']],
-  prs: [[1, 'First dent in open source. Bravo'], [3, 'Open source says thanks'], [10, 'The OSS ledger knows your name'], [50, 'The OSS ledger needs more pages'], [500, 'You basically live upstream']],
+  streak: [[1, 'One day at a time. You got this'], [2, 'Two in a row. That’s how it starts'], [3, 'Warming up'], [7, 'A whole week. Proud of you'], [21, 'Three weeks. Zero excuses'], [50, 'Your calendar is scared'], [100, 'A hundred days. Respect.']],
+  prs: [[1, 'First dent in open source'], [3, 'Open source says thanks'], [10, 'The OSS ledger knows your name'], [50, 'The OSS ledger needs more pages'], [500, 'You basically live upstream']],
   intro: [[1, 'Big or small, it’s all yours'], [100, 'Ready? This is a good one'], [1000, 'Oh, this is going to be fun'], [5000, 'Main character energy']],
-  month: [[1, 'That month had a spark'], [20, 'Look at you go'], [100, 'Now that’s something, mahn'], [500, 'Deyumn. Who was that?!'], [2000, 'Illegal amount of work']],
+  month: [[1, 'That month had a spark'], [20, 'Look at you go'], [100, 'Now that’s something'], [500, 'Who was that?!'], [2000, 'Peak you, right there']],
   weekday: [[0, 'Every day is a fresh start'], [18, 'Creature of habit'], [25, 'Nobody does it like you'], [40, 'Sacred day. Do not disturb']],
   languages: [[1, 'One love. Loyal to the end'], [2, 'Bilingual. Smooth.'], [3, 'Fluent in bugs and fixes'], [5, 'Polyglot alert']],
-  growth: [[0, 'Comeback season is loading'], [0.5, 'Still very much in the game'], [1, 'New high score. Bravo!']],
-  self: [[0, 'Quality over quantity'], [0.15, 'Your pace. Your rules.'], [0.4, 'Bravo. One of a kind'], [0.8, 'Unreal. Drink some water']],
-  finale: [[1, 'You showed up. That’s the win'], [100, 'That’s a wrap. Bravo!'], [1000, 'You really did all that'], [5000, 'Deyumn. Take a bow']],
-  twin: [[0, 'One of a kind, but close'], [70, 'Twin, keep up!'], [80, 'Same brain, different repo'], [90, 'Separated at git init']],
-  card: [[0, 'Every legend starts here'], [40, 'You’re on the board'], [50, 'Getting serious'], [60, 'Bravo. Real gold'], [70, 'Deyumn. Platinum?!'], [80, 'Built under pressure'], [90, 'Frame this one'], [95, 'They’ll write docs about you']],
+  growth: [[0, 'Comeback season is loading'], [0.5, 'Still very much in the game'], [1, 'New high score!']],
+  self: [[0, 'Quality over quantity'], [0.15, 'Your pace. Your rules.'], [0.4, 'One of a kind'], [0.8, 'Unreal consistency']],
+  finale: [[1, 'You showed up. That’s the win'], [100, 'That’s a wrap!'], [1000, 'You really did all that'], [5000, 'Take a bow']],
+  twin: [[0, 'Twin, keep up!'], [95, 'Same brain, different repo'], [98, 'Separated at git init']],
+  card: [[0, 'Every legend starts here'], [40, 'You’re on the board'], [50, 'Getting serious'], [60, 'Real gold. Proud of you'], [70, 'Platinum?! Look at you'], [80, 'Built under pressure'], [90, 'Frame this one'], [95, 'They’ll write docs about you']],
 };
 export const shout = (kind, n) => level(n, SHOUTS[kind]);
 // The mascot's goodbye, picked by the dev card score: a headline and two lines.
 const GOODBYES = [
   [0, ['Proud of you', 'Every big tree was a tiny seed.', 'Next year, we grow. Together.']],
-  [40, ['You showed up', 'That’s the hardest part, mahn.', 'Next year is yours to take.']],
+  [40, ['You showed up', 'That’s the hardest part.', 'Next year is yours to take.']],
   [50, ['Look at you go', 'Something good is brewing here.', 'Don’t stop now, okay?']],
   [60, ['Bravo, truly', 'You put in real work this year.', 'I was cheering the whole time.']],
-  [70, ['You really did that', 'Now that’s something, mahn.', 'Go tell somebody about it.']],
+  [70, ['You really did that', 'Now that’s something.', 'Go tell somebody about it.']],
   [80, ['Deyumn. What a year', 'I got tired just counting it.', 'Please drink some water.']],
   [90, ['I’m not crying', 'Okay, maybe a little.', 'That was a beautiful year.']],
   [95, ['Can I get an autograph?', 'Legends are supposed to be rare.', 'Thank you for being one.']],
@@ -112,7 +98,7 @@ export function yearShout(years, year, now) {
   const n = years.find(y => y[0] === year)[1], most = Math.max(...years.map(y => y[1]));
   if (years.length === 1) return 'Your first chapter. Bravo for starting.';
   if (n === most) return 'Your biggest year. Absolute cinema.';
-  if (year === now) return 'Still being written. Bravo so far.';
+  if (year === now) return 'Still being written. Looking good.';
   if (year === years.at(-1)[0]) return 'Where it all began. Look at you now.';
   return n >= 1000 ? `Deyumn. ${fmt(n)} in one year?!` : n >= 100 ? 'You really did that. Worth a replay.' : 'A quiet one. Still yours, still counts.';
 }

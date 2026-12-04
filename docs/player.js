@@ -2,13 +2,12 @@ import { VERT, FIELD, FRAG } from './shader.js';
 import { blob } from './blob.js';
 import { stats } from './stats.js';
 import { quizzes } from './quiz.js';
-import { goodbye, place, rating, rewards, shout, tags, tierQuiz, twin } from './rewards.js';
-import { TWINS } from './twins.js';
+import { goodbye, place, rating, rewards, shout, tags, tierQuiz } from './rewards.js';
 
 const FADE = 0.3;
-const FACES = { bric: '800 1px "Bricolage Grotesque"', anton: '400 1px Anton', gloock: '400 1px Gloock', syne: '800 1px Syne', unb: '800 1px Unbounded', body: '600 1px "Bricolage Grotesque"' };
+export const FACES = { bric: '800 1px "Bricolage Grotesque"', anton: '400 1px Anton', gloock: '400 1px Gloock', syne: '800 1px Syne', unb: '800 1px Unbounded', body: '600 1px "Bricolage Grotesque"' };
 // Base, then five stops. The second value is the single text colour on that card.
-const LOOKS = Object.fromEntries(Object.entries({
+export const LOOKS = Object.fromEntries(Object.entries({
   thermal: ['#1f1f1f #4c6420 #ff6f61 #9a8cff #d8f4ff #3cc4d0', '#cdf06a'],
   oil: ['#1f1f1f #7a3a44 #19d45a #4c8bff #b4e2ff #6a3cff', '#ff9a8c'],
   ember: ['#ff6b4a #ffb02e #ffe96b #ff7ad9 #7a2cff #2a0a5e', '#1a0b12'],
@@ -22,9 +21,11 @@ const LOOKS = Object.fromEntries(Object.entries({
   platinum: ['#1f1f1f #1a4a48 #3fa8a0 #a0e8dc #f4fffc #7ab8d8', '#a8efe2'],
   diamond: ['#1f1f1f #14306a #2c6cff #6fc8ff #f0fbff #7a5cff', '#8fd4ff'],
   legend: ['#1f1f1f #5a0a3a #ff2d6a #ff9a2c #fff0a0 #b02cff', '#ffc24a'],
+  holo: ['#1f1f1f #4c6420 #ff6f61 #9a8cff #d8f4ff #3cc4d0', '#cdf06a'],
   lilac: ['#c9b6ff #ff8ac8 #ff5a3c #ffc63c #1fa86a #123a30', '#1c1038'],
 }).map(([name, [ramp, ink]]) => [name, { ink, base: ramp.slice(0, 7), ramp: ramp.split(' ').flatMap(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255)) }]));
 const STICKERS = ['#cdf06a', '#ff6f61', '#9a8cff', '#d8f4ff', '#3cc4d0', '#ffd25e'];
+const EXPLAIN = 'Six stats from your public year, each scored 30 to 99';
 const HOLD = 1.6; // the gift waits here until it is tapped
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
@@ -83,6 +84,9 @@ export function createPlayer(canvas) {
   let fw, fh;
   gl.uniform1i(u.uField, 3);
   const [text, shadow, win] = layers;
+  let cues = [];
+  // A sound cue at a card-local time. The app plays it when the clock passes it, so picture and sound share one clock.
+  const cue = (name, at) => cues.push([name, at]);
   let x = text.x, W, H, k, tall, boxes, ox, oy, foot = 0, drift = 0, data, s, avatar, ink, cards = [], starts = [], duration = 1;
 
   // Whatever fn draws becomes a window onto the glow instead of ink.
@@ -121,7 +125,10 @@ export function createPlayer(canvas) {
   }
   // Odometer filling the box: each digit column rolls to its value.
   function ticker(n, b, face, at, t) {
-    const str = fmt(n), cap = face === 'anton' ? 0.87 : 0.73, ref = 200;
+    const str = fmt(n);
+    cue('roll', at); cue('boom', at + 1.5 + (str.length - 1) * 0.1);
+    burst(b.x + b.w / 2, b.y + b.h / 2, Math.min(b.w, b.h) * 0.45, t - at - 1.5 - (str.length - 1) * 0.1);
+    const cap = face === 'anton' ? 0.87 : 0.73, ref = 200;
     setFont(face, ref);
     const dw = Math.max(...[...'0123456789'].map(d => x.measureText(d).width));
     const widths = [...str].map(c => (c === ',' ? x.measureText(c).width : dw)), total = widths.reduce((a, c) => a + c);
@@ -164,6 +171,7 @@ export function createPlayer(canvas) {
     x.fill();
   }
   function gift(cx, cy, z, t) {
+    cue('sparkle', HOLD + 0.01); burst(cx, cy, z * 1.2, t - HOLD, 16);
     const open = ease(t, HOLD, 0.9), shake = Math.sin((t + drift) * 16) * 0.035 * (t < HOLD + 0.05 ? 1 : 0) * clamp(t * 2);
     const shape = fn => { x.save(); x.globalAlpha = 1 - clamp((t - HOLD - 0.15) / 0.5); x.translate(cx, cy); x.rotate(shake); x.scale(ease(t, 0, 0.6), ease(t, 0, 0.6)); x.fillStyle = ink; fn(); x.restore(); };
     const lid = fn => { x.save(); x.translate(0, -z * 1.6 * open); x.rotate(open * 0.7); fn(); x.restore(); };
@@ -189,6 +197,7 @@ export function createPlayer(canvas) {
   }
   // The collectible: a dark face inside a frame cut from the glow. It flips in.
   function devCard(box, rated, t) {
+    cue('flip', 0.1); cue('shine', 1.3);
     const h = Math.min(box.h, box.w / 0.68), w = h * 0.68, flip = ease(t, 0.1, 1.3), turn = Math.cos((1 - flip) * Math.PI * 1.5);
     const place = fn => { x.save(); x.translate(box.x + box.w / 2, box.y + box.h / 2); x.rotate((1 - flip) * -0.25 + Math.sin(t * 1.3) * 0.012); x.scale(Math.max(0.02, Math.abs(turn)), 1); fn(); x.restore(); };
     const panel = (m, r) => { x.beginPath(); x.roundRect(-w / 2 + m, -h / 2 + m, w - 2 * m, h - 2 * m, r); x.fill(); };
@@ -209,6 +218,9 @@ export function createPlayer(canvas) {
         word(n === null ? '?' : String(Math.round(n * ease(t, 0.8 + i * 0.08, 1))), px, py, w * 0.12, 'anton', 'left', w * 0.15);
         word(name, px + w * 0.145, py, w * 0.062, 'body', 'left', w * 0.22);
       });
+      // A shine sweeps across the face once it has landed.
+      const sweep = (t - 1.3) / 0.7;
+      if (sweep > 0 && sweep < 1) { x.save(); x.beginPath(); x.roundRect(-w / 2, -h / 2, w, h, w * 0.08); x.clip(); x.rotate(0.35); x.globalAlpha = 0.35 * Math.sin(sweep * Math.PI); x.fillStyle = ink; x.fillRect(-w + sweep * w * 2, -h, w * 0.12, h * 2); x.restore(); }
     });
   }
   // A globe that turns until the place faces you, with the avatar standing on it.
@@ -229,36 +241,45 @@ export function createPlayer(canvas) {
     if (z > 0 && d > 1) { x.fillStyle = ink; x.beginPath(); x.arc(px, py, d / 2 + 8 * k, 0, 7); x.fill(); face({ x: px - d / 2, y: py - d / 2, w: d, h: d }, 9, true); }
   }
   // p runs 0 to 1 as the sticker lands.
-  function sticker(str, px, py, z, p, colour, tilt, maxW, peek = 0) {
+  function sticker(str, px, py, z, p, colour, tilt, maxW, peek = 0, peekT = 0) {
     z = setFont('bric', z, str, maxW - z * 1.1);
     const w = x.measureText(str).width + z * 1.1, h = z * 1.7;
     x.save(); x.translate(px, py); x.rotate(tilt); x.scale(2.2 - 1.2 * p, 2.2 - 1.2 * p); x.globalAlpha = p;
     // The mascot pops up from behind the sticker once it has landed.
-    if (peek) blob(x, w / 2 - 95 * k, -h / 2 + (60 - 92 * peek) * k, 130 * k, /Deyumn|\?!|human|ONE day/.test(str) ? 'wow' : 'happy', colour);
+    if (peek) blob(x, w / 2 - 95 * k, -h / 2 + (60 - 92 * peek) * k, 130 * k, /Deyumn|\?!|ONE day/.test(str) ? 'wow' : /Proud|proud|Bravo/.test(str) ? 'proud' : 'happy', colour, '#1f1f1f', peekT);
     x.fillStyle = colour; x.beginPath(); x.roundRect(-w / 2, -h / 2, w, h, z * 0.3); x.fill();
     x.fillStyle = '#1f1f1f'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(str, 0, z * 0.04); x.restore();
   }
-  const slap = (b, str, colour, t, at = 1.7, tilt = -0.05) => { const p = clamp((t - at) / 0.2); if (p) sticker(str, b.x + b.w / 2, b.y + b.h - 20 * k, 68 * k, p, STICKERS[colour], tilt, b.w, ease(t, at + 0.25, 0.4)); };
+  const slap = (b, str, colour, t, at = 1.7, tilt = -0.05) => { const p = clamp((t - at) / 0.2); cue('pop', at + 0.15); burst(b.x + b.w / 2, b.y + b.h - 20 * k, 90 * k, t - at - 0.15); if (p) sticker(str, b.x + b.w / 2, b.y + b.h - 20 * k, 68 * k, p, STICKERS[colour], tilt, b.w, ease(t, at + 0.25, 0.4), t); };
+  // VFX. Rays and a ring when something lands; age is seconds since it landed.
+  function burst(cx, cy, r, age, rays = 10) {
+    if (age < 0 || age > 0.5) return;
+    const p = age / 0.5, e = 1 - (1 - p) ** 3;
+    x.save(); x.translate(cx, cy); x.strokeStyle = ink; x.lineCap = 'round'; x.globalAlpha = 1 - p; x.lineWidth = 7 * k * (1 - p) + 1;
+    for (let i = 0; i < rays; i++) { const a = i / rays * 2 * Math.PI + 0.3; x.beginPath(); x.moveTo(Math.cos(a) * r * (0.6 + 0.5 * e), Math.sin(a) * r * (0.6 + 0.5 * e)); x.lineTo(Math.cos(a) * r * (0.75 + 0.75 * e), Math.sin(a) * r * (0.75 + 0.75 * e)); x.stroke(); }
+    x.globalAlpha = (1 - p) * 0.6; x.lineWidth = 4 * k; x.beginPath(); x.arc(0, 0, r * (0.4 + 1.1 * e), 0, 7); x.stroke();
+    x.restore();
+  }
   const inset = (b, n) => ({ x: b.x + n * k, y: b.y + n * k, w: b.w - 2 * n * k, h: b.h - 2 * n * k });
 
   // The mascot alone on stage: it pops in, then bobs.
   function mascot(b, t, mood) {
     const p = ease(t, 0.1, 0.6), z = Math.min(b.w, b.h) * 0.78 * p;
-    if (z > 1) blob(x, b.x + b.w / 2, b.y + b.h / 2 + Math.sin(t * 3) * 18 * k, z, mood, ink);
+    if (z > 1) blob(x, b.x + b.w / 2, b.y + b.h / 2 + Math.sin(t * 3) * 18 * k, z, mood, ink, '#1f1f1f', t);
   }
 
   // kind: 0 thermal, 1 feathers, 2 curtains, 3 swirl, 4 ripples. mask: 0 windows only, 1 hero half, 2 edges.
   // draw gets the hero box, the info box and the time within the card.
   function build() {
     const times = s.bestDay[1] / (s.total / s.active), L = data.languages, R = data.topRepos, O = data.openSource, ask = quizzes(s, L, data.languageBasis);
-    const won = rewards(s, data), stickers = tags(s, data), rated = rating(s, data), [city, lat, lon, vibe, why] = place(s, data), pal = twin(s, data, TWINS);
+    const won = rewards(s, data), stickers = tags(s, data), rated = rating(s, data), [city, lat, lon, vibe, why] = place(s, data), pal = data.twin;
     const years = (data.history || []).filter(([y]) => y <= data.year).map(([y, n]) => [y, y === data.year ? s.total : n]);
     const past = years.slice(Math.max(0, years.findIndex(y => y[1]))), top = past.reduce((m, y) => (y[1] > m[1] ? y : m), [0, 0]);
     const [bye, ...lines] = goodbye(rated.score);
     return [
-      { len: 3.8, look: 'thermal', kind: 0, mask: 2, draw(a, b, t) {
-        mascot(a, t, t < 1.2 ? 'think' : 'happy');
-        stack(b, [[`Hey ${data.login}!`, 150, 'bric'], ['I’m Squash, your loudest fan.', 54, 'body', 24], [`I counted every square of your ${data.year}.`, 54, 'body', 12], ['Ready? Let’s unwrap it.', 54, 'body', 12]], 0.5, t);
+      { len: 5.5, look: 'thermal', kind: 0, mask: 2, draw(a, b, t) {
+        mascot(a, t, t < 1.4 ? 'think' : 'happy');
+        stack(b, [[`Hey ${data.login}!`, 150, 'bric'], ['I’m Squishy, your loudest fan.', 54, 'body', 24], [`I counted every square of your ${data.year}.`, 54, 'body', 12], ['Ready? Let’s unwrap it.', 54, 'body', 12]], 0.5, t);
       } },
       { len: 4, look: 'thermal', kind: 0, mask: 1, draw(a, b, t) {
         face(inset(a, 40), t, true);
@@ -281,7 +302,7 @@ export function createPlayer(canvas) {
         });
         x.globalAlpha = 1;
       } },
-      { len: 4, look: 'oil', kind: 1, mask: 2, draw(a, b, t) {
+      { len: 5, look: 'oil', kind: 1, mask: 2, draw(a, b, t) {
         ticker(s.bestDay[1], inset(a, 130), 'unb', 0.1, t);
         slap(inset(a, 70), shout('day', s.bestDay[1]), 3, t, 1.7, 0.05);
         stack(inset(b, 100), [['Your biggest day was', 56], [date(s.bestDay[0], { month: 'long', day: 'numeric' }), 150, 'bric'], ...(times >= 1.5 ? [[`${times.toFixed(1)} times your usual active day`, 46, 'body', 24]] : [])], 0.5, t);
@@ -307,7 +328,7 @@ export function createPlayer(canvas) {
         stack(b, [['You’re a', 110, 'gloock'], [`${DAYS[s.peak]} person`, 200, 'gloock'], [`${Math.round(s.week[s.peak] / s.total * 100)}% of your year happened on a ${DAYS[s.peak]}`, 42, 'body', 30]], 0.2, t);
         slap(b, shout('weekday', s.week[s.peak] / s.total * 100), 2, t, 1.7, 0.04);
       } },
-      { len: 4, quiz: ask.streak, look: 'lilac', kind: 0, mask: 0, draw(a, b, t) {
+      { len: 5, quiz: ask.streak, look: 'lilac', kind: 0, mask: 0, draw(a, b, t) {
         glow(() => ticker(s.streak.n, a, 'anton', 0.1, t));
         slap(a, shout('streak', s.streak.n), 1, t, 1.7, 0.04);
         stack(b, [[s.streak.n === 1 ? 'day in a row' : 'days in a row', 190, 'anton'], ['Your longest streak', 60, 'body', 16], [`${date(s.streak.start, full)} to ${date(s.streak.end, full)}`, 42, 'body', 8]], 0.4, t);
@@ -322,7 +343,7 @@ export function createPlayer(canvas) {
         slap(a, shout('languages', L.length), 1, t);
         list(b, data.languageBasis === 'commits' ? 'Top languages, by commits' : 'Top languages, by repos', L.map(l => [l.name, `${Math.round(l.share * 100)}%`]), 0.3, t);
       } },
-      R.length && { len: 4.5, look: 'thermal', kind: 1, mask: 1, flip: true, draw(a, b, t) {
+      R.length && { len: 5.5, look: 'thermal', kind: 1, mask: 1, flip: true, draw(a, b, t) {
         const spots = [[0.35, 0.38, 0.35], [0.82, 0.22, 0.19], [0.77, 0.67, 0.2], [0.45, 0.88, 0.12], [0.14, 0.84, 0.11]], z = Math.min(a.w, a.h);
         R.forEach((r, i) => {
           const [fx, fy, max] = spots[i], rad = z * max * (0.55 + 0.45 * r.commits / R[0].commits) * ease(t, 0.2 + i * 0.12, 0.8);
@@ -338,7 +359,7 @@ export function createPlayer(canvas) {
         stack(b, [[O.prs === 1 ? 'pull request' : 'pull requests', 150, 'unb'], [O.repos ? `to ${count(O.repos, 'repo')} you don’t own` : 'to repos you don’t own', 64, 'bric', 10],
           ...(O.biggest ? [['The biggest one', 40, 'body', 56], [short(O.biggest.name), 110, 'bric'], [count(O.biggest.stars, 'star'), 48, 'body', 4]] : [])], 0.4, t);
       } },
-      past.length > 1 && { len: 4.5, look: 'lime', kind: 4, mask: 0, draw(a, b, t) {
+      past.length > 1 && { len: 5.5, look: 'lime', kind: 4, mask: 0, draw(a, b, t) {
         const bw = Math.min(a.w / past.length, 260 * k), x0 = a.x + (a.w - bw * past.length) / 2;
         past.forEach(([y, n], i) => {
           const at = 0.3 + i * 0.12, h = Math.max(10 * k, (a.h - 130 * k) * (n / top[1]) * ease(t, at, 1)), px = x0 + (i + 0.5) * bw;
@@ -349,7 +370,7 @@ export function createPlayer(canvas) {
         stack(b, [['Time machine', 56], [String(top[0]), 260, 'syne'], [top[0] === data.year ? 'your biggest year yet' : 'still your biggest year', 84, 'bric'], [`${count(past.reduce((n, y) => n + y[1], 0), 'contribution')} from ${past[0][0]} to ${data.year}`, 42, 'body', 30]], 0.2, t);
         slap(b, shout('growth', s.total / top[1]), 2, t, 1.9, 0.04);
       } },
-      { len: 4.5, look: 'oil', kind: 3, mask: 0, draw(a, b, t) {
+      { len: 5, look: 'oil', kind: 3, mask: 0, draw(a, b, t) {
         const cx = a.x + a.w / 2, cy = a.y + a.h / 2, big = Math.min(a.w, a.h) / 2 * (0.6 + 0.4 * ease(t, 0, 1)), z = big * 0.95;
         glow(() => {
           x.beginPath();
@@ -360,7 +381,7 @@ export function createPlayer(canvas) {
         slap(a, shout('self', s.active / data.days.length), 0, t, 1.7, 0.04);
         stack(b, [['Your coding personality', 56], ...s.status[0].split(' ').map(w => [w, 210, 'syne']), [s.status[2], 60, 'bric', 24], [s.status[1], 42, 'body', 10]], 0.3, t);
       } },
-      { len: 4.5, look: 'neon', kind: 1, mask: 2, draw(a, b, t) {
+      { len: 5.5, look: 'neon', kind: 1, mask: 2, draw(a, b, t) {
         const U = inset(span(a, b), 50), rows = Math.ceil(stickers.length / (tall ? 1 : 2)), top = U.y + 150 * k, pitch = Math.min(230 * k, (U.h - 170 * k) / rows), cw = tall ? U.w : U.w / 2;
         put('You’re also', U.x, U.y + 90 * k, 110 * k, 'bric', 0.1, t, { maxW: U.w });
         stickers.forEach((tag, i) => {
@@ -376,7 +397,7 @@ export function createPlayer(canvas) {
         slap(a, 'Pack your bags', 1, t, 2.1);
         stack(b, [['If your code were a place', 56], [city, 230, 'unb', 10], [vibe, 64, 'bric', 20], [why, 40, 'body', 16]], 0.8, t);
       } },
-      { len: 5.5, look: 'ember', kind: 4, mask: 0, draw(a, b, t) {
+      pal?.login && { len: 7, look: 'ember', kind: 4, mask: 0, draw(a, b, t) {
         // Two faces slide in from the sides and overlap.
         const z = Math.min(a.w * 0.56, a.h * 0.8), e = ease(t, 0.1, 1.2), cy = a.y + a.h / 2, mid = a.x + a.w / 2;
         for (const [side, img, name] of [[1, data.twinFace, pal.name], [-1, avatar, data.login]]) {
@@ -386,20 +407,28 @@ export function createPlayer(canvas) {
           face({ x: cx - z * 0.46, y: cy - z * 0.46, w: z * 0.92, h: z * 0.92 }, 9, true, img, name);
           x.globalAlpha = 1;
         }
-        slap(a, shout('twin', pal.match), 0, t, 1.5, 0.04);
-        stack(b, [['Your code twin', 56], ...pal.name.split(' ').map(w => [w, 150, 'bric']), [`${pal.match}% match on how you both work`, 48, 'body', 10],
-          ...pal.rows.slice(0, 3).map(([h, me, them], i) => [`${h}: you ${me}%, them ${them}%`, 44, 'body', i ? 8 : 28])], 0.5, t);
+        slap(a, shout('twin', pal.pct), 0, t, 1.5, 0.04);
+        const [dh, dme, dthem] = pal.differ;
+        stack(b, [['Your dev doppelgänger', 56], ...pal.name.split(' ').slice(0, 3).map(w => [w, 150, 'bric']), [`@${pal.login}`, 48, 'body', 6],
+          [`Closer to you than ${pal.pct}% of developer pairs`, 44, 'body', 24],
+          ...pal.same.map(([h, me, them], i) => [`Same: ${h.toLowerCase()}, you ${me}%, them ${them}%`, 40, 'body', i ? 8 : 20]),
+          [`Different: ${dh.toLowerCase()}, you ${dme}%, them ${dthem}%`, 40, 'body', 8]], 0.5, t);
       } },
-      { len: 5.5, quiz: tierQuiz(rated), look: rated.tier === 'Holo' ? 'thermal' : rated.tier.toLowerCase(), kind: 3, mask: 0, draw(a, b, t) {
+      !pal?.login && { len: 5.5, look: 'ember', kind: 4, mask: 0, draw(a, b, t) {
+        mascot(a, t, 'proud');
+        stack(b, [['Your dev doppelgänger', 56], ['One of a kind', 150, 'bric'], ['Too few busy days to compare yet.', 50, 'body', 24], ['Keep going, and ask me next year.', 50, 'body', 12]], 0.5, t);
+      } },
+      { len: 7, quiz: tierQuiz(rated), look: rated.tier.toLowerCase(), kind: 3, mask: 0, draw(a, b, t) {
         const U = span(a, b);
         if (tall) {
-          put('Your dev card', U.x + U.w / 2, U.y + 100 * k, 100 * k, 'bric', 0.1, t, { align: 'center' });
-          devCard({ x: U.x, y: U.y + 190 * k, w: U.w, h: U.h - 290 * k }, rated, t);
+          put('Your dev card', U.x + U.w / 2, U.y + 90 * k, 100 * k, 'bric', 0.1, t, { align: 'center' });
+          put(EXPLAIN, U.x + U.w / 2, U.y + 150 * k, 38 * k, 'body', 0.3, t, { align: 'center', maxW: U.w });
+          devCard({ x: U.x, y: U.y + 210 * k, w: U.w, h: U.h - 310 * k }, rated, t);
           slap(U, shout('card', rated.score), 5, t, 2.2);
         } else {
           devCard(a, rated, t);
-          slap({ ...b, h: b.h * 0.8 }, shout('card', rated.score), 5, t, 2.2);
-          stack(b, [['Your dev card', 110, 'bric'], [`${rated.tier}, rated ${rated.score} out of 99`, 60, 'body', 10]], 0.4, t);
+          slap({ ...b, y: b.y + 40 * k }, shout('card', rated.score), 5, t, 2.2);
+          stack(b, [['Your dev card', 110, 'bric'], [`${rated.tier}, rated ${rated.score} out of 99`, 60, 'body', 10], [EXPLAIN, 40, 'body', 24], ['Eight levels, from Spark to Legend.', 40, 'body', 8]], 0.4, t);
         }
       } },
       won.length && { len: 6.5, hold: HOLD, look: 'ice', kind: 0, mask: 0, draw(a, b, t) {
@@ -422,7 +451,7 @@ export function createPlayer(canvas) {
         });
         confetti(U, t);
       } },
-      { len: 6, look: 'thermal', kind: 4, mask: 1, draw(a, b, t) {
+      { len: 7.5, look: 'thermal', kind: 4, mask: 1, draw(a, b, t) {
         face(inset(a, 70), t, false);
         slap(inset(a, 50), shout('finale', s.total), 0, t, 1.8);
         const cw = (b.w - 40 * k) / 2, px = i => b.x + i * (cw + 40 * k);
@@ -443,9 +472,9 @@ export function createPlayer(canvas) {
         });
         put(`github.com/${data.login}`, b.x, b.y + b.h, 36 * k, 'body', 1.4, t, { maxW: b.w });
       } },
-      { len: 5, look: 'thermal', kind: 0, mask: 2, draw(a, b, t) {
-        mascot(a, t, t < 1.4 && rated.score >= 70 ? 'wow' : 'happy');
-        stack(b, [[bye, 150, 'bric'], [lines[0], 54, 'body', 24], [lines[1], 54, 'body', 12], ['Love, Squash', 54, 'bric', 30]], 0.5, t);
+      { len: 6.5, look: 'thermal', kind: 0, mask: 2, draw(a, b, t) {
+        mascot(a, t, t < 1.4 ? (rated.score >= 70 ? 'wow' : 'soft') : t > 4 ? 'wink' : 'happy');
+        stack(b, [[bye, 150, 'bric'], [lines[0], 54, 'body', 24], [lines[1], 54, 'body', 12], ['Love, Squishy', 54, 'bric', 30]], 0.5, t);
       } },
     ].filter(Boolean);
   }
@@ -484,6 +513,7 @@ export function createPlayer(canvas) {
       ox = (w - lw * k) / 2; oy = (h - bottom - lh * k) / 2;
     },
     // Pure function of time: nothing here depends on the previous frame.
+    get cues() { return cues; },
     draw(time) {
       time = Math.min(Math.max(time, 0), duration - 1e-4);
       const i = this.cardAt(time), card = cards[i], t = Math.max(0, time - starts[i]);
@@ -498,6 +528,7 @@ export function createPlayer(canvas) {
       ink = look.ink;
       // A layer is cleared and uploaded only when it has ink now or had some on the last frame.
       for (const l of layers) { l.stale ||= l.used; l.used = l !== win && !!card.draw; if (l.stale) l.x.clearRect(0, 0, l.c.width, l.c.height); }
+      cues = [];
       card.draw?.(a, b, t);
       // Only the blurred shadow lands on the small canvas; the words themselves are drawn off its left edge.
       const { c, x: sx } = shadow;

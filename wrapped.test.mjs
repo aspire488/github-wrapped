@@ -1,7 +1,9 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { features, findTwin, pack, distance } from './docs/twin.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { stats } from './docs/stats.js';
-import { TIERS, goodbye, activeYears, yearShout, shout, tierQuiz, habits, comeback, place, rating, rewards, tags, twin } from './docs/rewards.js';
+import { TIERS, goodbye, activeYears, yearShout, shout, tierQuiz, comeback, place, rating, rewards, tags } from './docs/rewards.js';
 import { quizzes, verdict } from './docs/quiz.js';
 import { inYear } from './docs/github.js';
 import handler, { parseCalendar } from './api/wrapped.js';
@@ -91,12 +93,31 @@ test('a top rating has to be earned, on more than contributions', () => {
   assert.ok(Number.isFinite(unknown.score));
 });
 
-test('twin finds the closest habits and never yourself', () => {
-  const days = Array.from({ length: 365 }, (_, i) => [new Date(Date.UTC(2025, 0, 1 + i)).toISOString().slice(0, 10), i % 3 ? 0 : 1 + i % 5]);
-  const s = stats(days), mine = habits(s, days), people = [['Me', 'Me', 1, mine], ['far', 'Far', 2, mine.map(v => 1 - v)], ['near', 'Near', 3, mine.map(v => v + 0.02)]];
-  assert.equal(twin(s, { login: 'me', days }, people).login, 'near');
-  assert.equal(twin(s, { login: 'me', days }, people).match, 98);
+test('code twin: similar habits win, never yourself, fame and volume do not count', () => {
+  const year = f => Array.from({ length: 337 }, (_, i) => [new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10), f(i)]);
+  const weekdays = n => year(i => ((i + 3) % 7 < 5 ? n : 0)), weekends = year(i => ((i + 3) % 7 >= 5 ? 3 : 0)), burst = year(i => (i > 300 && i < 330 ? 9 : 0));
+  const langs = [];
+  const row = (login, days, l = [{ name: 'Go', share: 1 }]) => [login, null, 1, pack(features(days, l), langs)];
+  // Calibration made of pairs that are far apart, so a near-identical pair scores high.
+  const index = { langs, calibration: Array.from({ length: 100 }, (_, i) => 0.05 + i / 200), rows: [] };
+  index.rows.push(row('me', weekdays(2)), row('weekend-person', weekends), row('burster', burst), row('quiet-twin', weekdays(1)));
+  const mine = features(weekdays(500), [{ name: 'Go', share: 1 }]); // same habits, 500 times the volume
+  const best = findTwin(mine, 'ME', index);
+  assert.equal(best.login, 'quiet-twin', 'a small account with the same habits beats everyone else');
+  assert.ok(best.pct >= 90 && best.same.length === 2 && best.differ);
+  assert.deepEqual(findTwin(mine, 'ME', index), best, 'same index, same answer');
+  // Nobody close: no forced twin.
+  const lonely = { langs, calibration: index.calibration, rows: [row('weekend-person', weekends)] };
+  assert.equal(findTwin(mine, 'me', lonely).lonely, true);
+  assert.equal(findTwin(features(year(i => (i === 3 ? 1 : 0))), 'me', index), null, 'too little activity to compare');
+  // Languages missing on one side are skipped, not counted as a mismatch.
+  assert.equal(distance(features(weekdays(1)), features(weekdays(1), [{ name: 'Go', share: 1 }])), 0);
 });
+
+test('the old mascot name is gone from everything a visitor sees', () => {
+  for (const f of ['docs/index.html', ...readdirSync('docs').filter(n => n.endsWith('.js')).map(n => `docs/${n}`)]) assert.ok(!/Squash\b|code twin/i.test(readFileSync(f, 'utf8').replace(/^\/\/.*$/gm, '')), f);
+});
+
 
 test('every score has a level, a fair quiz and a shout', () => {
   assert.notEqual(tierOf(32), tierOf(65));

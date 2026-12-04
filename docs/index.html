@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1f1f1f">
 <title>GitHub Wrapped: your commits have been talking</title>
-<meta name="description" content="GitHub Wrapped for any username: animated cards, a quiz, a code twin, a dev card and a video to share. Free, no sign-in.">
+<meta name="description" content="GitHub Wrapped for any username: animated cards, a quiz, a dev doppelgänger, a dev card and a video to share. Free, no sign-in.">
 <meta property="og:title" content="Your commits have been talking">
-<meta property="og:description" content="Type any GitHub username. Guess your stats, meet your code twin, unwrap a dev card.">
+<meta property="og:description" content="Type any GitHub username. Guess your stats, meet your dev doppelgänger, unwrap a dev card.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://github-wrapped-red.vercel.app/">
 <meta property="og:image" content="https://github-wrapped-red.vercel.app/og.jpg">
@@ -57,9 +57,9 @@ small{font-size:14px;line-height:20px;max-width:40em;text-wrap:pretty}
 /* Answers are the same solid bars the charts use. */
 #say{display:flex;align-items:center;gap:24px}
 #blob{position:static;flex:none;width:112px;height:112px}
-#blob.pop{animation:pop .6s var(--curve)}
+#blob.pop,#tryBlob.pop{animation:pop .6s var(--curve)}
 @keyframes pop{from{transform:translateY(24px) scale(.6) rotate(-14deg)}}
-@media(prefers-reduced-motion:reduce){#blob.pop{animation:none}}
+@media(prefers-reduced-motion:reduce){#blob.pop,#tryBlob.pop{animation:none}}
 #options{display:grid;gap:8px;max-width:640px}
 #options button{min-height:64px;padding:8px 24px;border-radius:14px;background:var(--ink);color:var(--base);text-align:left;font-size:30px;line-height:36px;font-weight:800;overflow-wrap:anywhere;transition:transform .5s var(--curve),opacity .5s var(--curve);transform-origin:left}
 #options button:hover:enabled{transform:scaleX(1.03)}
@@ -74,7 +74,7 @@ small{font-size:14px;line-height:20px;max-width:40em;text-wrap:pretty}
 #pick button:active{transform:scale(.97)}
 #praise{font-size:24px;line-height:32px;font-weight:800;text-wrap:balance}
 .words{display:flex;flex-wrap:wrap;gap:0 24px}
-.words button{min-height:48px}
+.words button,.words a{min-height:48px;display:inline-flex;align-items:center}
 a{color:inherit}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 /* Phones: words at the top, anything you touch at the bottom, in thumb reach. */
@@ -95,12 +95,21 @@ h2{font-size:12vw}
 }
 @media(max-width:380px){footer{font-size:14px;gap:8px}#years{font-size:16px;padding:8px 12px}}
 @media(max-height:500px){.screen{padding-block:32px;gap:12px}h1,h2{font-size:36px}#options{grid-template-columns:1fr 1fr}#options button{min-height:48px;font-size:20px;line-height:28px}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.try{display:flex;align-items:center;gap:16px;max-width:640px;font-size:16px;line-height:24px;font-weight:600}
+#tryBlob{position:static;flex:none;width:64px;height:64px}
+.try b{font-weight:800}
+.try button{font:inherit;min-height:44px;margin-right:16px;text-decoration:underline;text-underline-offset:3px}
+#recap h3{font-size:20px;line-height:28px;font-weight:800;margin-bottom:8px}
+#recapImg{display:block;max-height:38vh;max-width:100%;border-radius:12px;margin-block:12px}
+#recapOut a,#twinLink a,.ps a{color:inherit;font-weight:800}
+.ps{font-size:16px;line-height:24px;font-weight:600;max-width:560px;text-wrap:pretty;animation:fade .8s .4s both}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}.ps{animation:none}}
 </style>
 </head>
 <body>
 <canvas id="stage" role="img" aria-label="Animated colour"></canvas>
-<main>
+<main id="main">
 <section class="screen" id="ask">
 <h1>Your commits have been talking</h1>
 <form id="form" novalidate><label class="sr" for="user">GitHub username</label>
@@ -109,6 +118,7 @@ h2{font-size:12vw}
 <button id="go" aria-label="Play the year"><svg viewBox="-50 -50 100 100" aria-hidden="true"><path id="burst"/><path class="tri" d="M-10-15v30l26-15z"/></svg></button>
 </div></form>
 <p id="msg" role="status"></p>
+<div class="try"><canvas id="tryBlob" width="160" height="160" aria-hidden="true"></canvas><p><b>Not sure where to start? Peek at one of these.</b><br><button type="button" data-try="torvalds">torvalds</button><button type="button" data-try="karpathy">karpathy</button><button type="button" data-try="ThePrimeagen">ThePrimeagen</button><button type="button" data-try="sindresorhus">sindresorhus</button><button type="button" data-try="t3dotgg">t3dotgg</button></p></div>
 <small>Any GitHub username. Public data only, read through GitHub and <a href="https://github.com/grubersjoe/github-contributions-api">github&#8209;contributions&#8209;api</a>. Plays are counted, usernames are not. <a href="https://github.com/aspire488/github-wrapped">Source</a></small>
 </section>
 <section id="story" aria-label="Story" hidden>
@@ -116,7 +126,7 @@ h2{font-size:12vw}
 <button class="tap" id="next" type="button" aria-label="Next card"></button>
 <p id="hint" role="status" hidden>Tap to unwrap</p>
 <footer>
-<span id="words"><button id="play" type="button">Pause</button><button id="card" type="button">Save card</button><button id="video" type="button">Save video</button><button id="more" type="button">More</button></span>
+<span id="words"><button id="play" type="button">Pause</button><button id="card" type="button">Save card</button><button id="video" type="button">Save video</button><button id="sound" type="button">Sound on</button><button id="more" type="button">More</button></span>
 <span id="sizes" hidden><button id="tall" type="button">Tall 9:16</button><button id="wide" type="button">Wide 16:9</button><button id="back" type="button">Back</button></span>
 <span id="note" role="status" hidden></span><button id="share" type="button" hidden>Share</button><button id="done" type="button" hidden>Done</button>
 </footer>
@@ -130,8 +140,13 @@ h2{font-size:12vw}
 <h2 id="endTitle" tabindex="-1">Want to see another year?</h2>
 <form id="pick"><label class="sr" for="years">Year</label><select id="years"></select><button>Play it</button></form>
 <p id="praise" role="status"></p>
+<div id="recap"><h3>Share your year as one image</h3>
+<div id="recapShapes" class="words"><button type="button" data-shape="portrait">Feed 4:5</button><button type="button" data-shape="square">Square 1:1</button><button type="button" data-shape="story">Story 9:16</button></div>
+<div id="recapOut" hidden><img id="recapImg" alt=""><div class="words"><button id="recapShare" type="button" hidden>Share</button><a id="recapSave" href="#">Download</a></div></div></div>
+<p id="twinLink" hidden>Your dev doppelgänger: <a href="#" target="_blank" rel="noopener"></a></p>
 <p id="endMsg" role="status"></p>
 <div class="words"><button id="replay" type="button">Watch again</button><button id="other" type="button">Someone else</button></div>
+<p class="ps">P.S. from Squishy: curious how your dev card works, or what I am made of? It is all in the <a href="https://github.com/aspire488/github-wrapped" target="_blank" rel="noopener">GitHub repository</a>.</p>
 </section>
 </main>
 <script type="module" src="app.js"></script>

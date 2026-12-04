@@ -81,13 +81,13 @@ export default async function handler(req, res) {
   };
   // Not JSON on purpose: the page then uses the visitor's own GitHub quota.
   const unavailable = status => { res.statusCode = status; res.setHeader('Content-Type', 'text/plain'); res.setHeader('Cache-Control', 'no-store'); res.end('Unavailable'); };
-  if (!USER.test(login)) return send(400, { error: 'That is not a valid GitHub username.' });
+  if (!USER.test(login)) return send(400, { error: 'Squishy squints: that can’t be a GitHub username. Letters, numbers and single hyphens only.' });
   // One year of slack: it can already be January where the visitor is.
   if (!Number.isInteger(year) || year < 2008 || year > now + 1) return send(400, { error: 'That year is not available.' });
   if (!process.env.GITHUB_TOKEN) return unavailable(501);
   try {
     const data = await wrapped(login, year, process.env.GITHUB_TOKEN);
-    if (!data) return send(404, { error: `GitHub has no user called ${login}.` });
+    if (!data) return send(404, { error: `Squishy looked everywhere: nobody called ${login} lives on GitHub. A typo, maybe?` });
     // A past year keeps for a day. This year is still moving.
     send(200, data, `public, s-maxage=${year < now ? 86400 : 3600}`);
   } catch (e) {
