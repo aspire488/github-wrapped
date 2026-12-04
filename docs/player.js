@@ -224,20 +224,49 @@ export function createPlayer(canvas) {
     });
   }
   // A globe that turns until the place faces you, with the avatar standing on it.
+  // A globe of glowing dots that turns to the place, a flight path that arcs in, sonar pings, then your face as the pin.
   function globe(b, lat, lon, t) {
-    const rad = Math.PI / 180, r = Math.min(b.w, b.h) / 2, cx = b.x + b.w / 2, cy = b.y + b.h / 2, turn = lon - 150 * (1 - ease(t, 0, 2)), tilt = lat * 0.5 * rad;
-    const at = (la, lo) => {
+    const rad = Math.PI / 180, r = Math.min(b.w, b.h) / 2 * 0.92, cx = b.x + b.w / 2, cy = b.y + b.h / 2, turn = lon - 150 * (1 - ease(t, 0, 2)), tilt = lat * 0.5 * rad;
+    const at = (la, lo, h = 1) => {
       const p = la * rad, q = (lo - turn) * rad;
-      return [cx + r * Math.cos(p) * Math.sin(q), cy - r * (Math.sin(p) * Math.cos(tilt) - Math.cos(p) * Math.cos(q) * Math.sin(tilt)), Math.sin(p) * Math.sin(tilt) + Math.cos(p) * Math.cos(q) * Math.cos(tilt)];
+      return [cx + h * r * Math.cos(p) * Math.sin(q), cy - h * r * (Math.sin(p) * Math.cos(tilt) - Math.cos(p) * Math.cos(q) * Math.sin(tilt)), Math.sin(p) * Math.sin(tilt) + Math.cos(p) * Math.cos(q) * Math.cos(tilt)];
     };
-    const line = fn => { x.beginPath(); let up = true; for (let i = 0; i <= 72; i++) { const [px, py, z] = fn(i / 72); if (z < 0) up = true; else { x[up ? 'moveTo' : 'lineTo'](px, py); up = false; } } x.stroke(); };
-    glow(() => {
-      x.strokeStyle = ink; x.lineWidth = 22 * k; x.lineCap = 'round';
-      x.beginPath(); x.arc(cx, cy, r - 11 * k, 0, 7); x.stroke();
-      for (let la = -60; la <= 60; la += 30) line(v => at(la, v * 360));
-      for (let lo = 0; lo < 360; lo += 30) line(v => at(v * 180 - 90, lo));
-    });
-    const [px, py, z] = at(lat, lon), d = r * 0.62 * ease(t, 1, 0.8);
+    // The sphere itself is a window onto the glow, with a soft rim.
+    glow(() => { x.fillStyle = ink; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); });
+    x.strokeStyle = ink; x.lineWidth = 6 * k; x.beginPath(); x.arc(cx, cy, r + 10 * k, 0, 7); x.stroke();
+    // Dot matrix: even spacing over the sphere, bigger and darker toward you.
+    x.fillStyle = '#1f1f1f';
+    for (let la = -84; la <= 84; la += 7) {
+      const n = Math.max(1, Math.round(52 * Math.cos(la * rad)));
+      for (let j = 0; j < n; j++) {
+        const [px, py, z] = at(la, (j / n) * 360);
+        if (z > 0.03) { x.globalAlpha = 0.2 + 0.7 * z; x.beginPath(); x.arc(px, py, (2.5 + 6 * z) * k, 0, 7); x.fill(); }
+      }
+    }
+    x.globalAlpha = 1;
+    // Shading: darker toward the edge, so it reads as a ball, not a disc.
+    const shade = x.createRadialGradient(cx - r * 0.35, cy - r * 0.4, r * 0.1, cx, cy, r);
+    shade.addColorStop(0, 'rgba(31,31,31,0)'); shade.addColorStop(0.7, 'rgba(31,31,31,0.12)'); shade.addColorStop(1, 'rgba(31,31,31,0.55)');
+    x.fillStyle = shade; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill();
+    // Flight path from somewhere over the horizon, lifting off the surface on the way.
+    const fly = clamp((t - 0.7) / 1.2), from = [lat - 35, lon - 65];
+    if (fly > 0) {
+      x.strokeStyle = '#1f1f1f'; x.lineWidth = 8 * k; x.setLineDash([18 * k, 14 * k]); x.lineCap = 'round'; x.beginPath();
+      let head;
+      for (let u = 0; u <= fly + 1e-6; u += 0.02) {
+        const v = Math.min(u, fly), [px, py, z] = at(from[0] + (lat - from[0]) * v, from[1] + (lon - from[1]) * v, 1 + 0.22 * Math.sin(Math.PI * v));
+        if (z > -0.2) { u ? x.lineTo(px, py) : x.moveTo(px, py); head = [px, py]; }
+      }
+      x.stroke(); x.setLineDash([]);
+      if (fly < 1 && head) { x.fillStyle = '#1f1f1f'; x.beginPath(); x.arc(head[0], head[1], 10 * k, 0, 7); x.fill(); }
+    }
+    const [px, py, z] = at(lat, lon);
+    // Sonar pings where it lands, one every 1.2 s.
+    if (t > 1.9 && z > 0) for (let n = 0; n < 2; n++) {
+      const age = ((t - 1.9 + n * 0.6) % 1.2) / 1.2;
+      x.strokeStyle = '#1f1f1f'; x.globalAlpha = 1 - age; x.lineWidth = 8 * k; x.beginPath(); x.arc(px, py, r * (0.1 + 0.45 * age), 0, 7); x.stroke(); x.globalAlpha = 1;
+    }
+    const d = r * 0.58 * ease(t, 1.9, 0.7);
     if (z > 0 && d > 1) { x.fillStyle = ink; x.beginPath(); x.arc(px, py, d / 2 + 8 * k, 0, 7); x.fill(); face({ x: px - d / 2, y: py - d / 2, w: d, h: d }, 9, true); }
   }
   // p runs 0 to 1 as the sticker lands.

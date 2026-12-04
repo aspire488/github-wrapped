@@ -4,11 +4,20 @@
   "outputDirectory": "docs",
   "headers": [
     {
-      "source": "/(.*).(js|css|woff2|webp|png|svg|ico)",
+      "source": "/(.*).(js|css|html)",
       "headers": [
         {
           "key": "Cache-Control",
-          "value": "public, max-age=600, stale-while-revalidate=604800"
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/(.*).(woff2|webp|png|svg|ico)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
         }
       ]
     }
