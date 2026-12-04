@@ -35,10 +35,10 @@ function paint() {
   if (scene === 'story') { player.draw(time); wear(player.look(player.cardAt(time))); }
   else { player.ambient(still ? 2 : performance.now() / 1000, glow); wear(player.look(glow)); }
 }
-function setPlaying(on) {
+function setPlaying(on, music = on) {
   playing = on; last = performance.now();
   $('play').textContent = on ? 'Pause' : 'Play';
-  on ? startMusic() : stopMusic();
+  music ? startMusic() : stopMusic();
 }
 const waiting = () => scene === 'story' && playing && !opened && player.hold(player.cardAt(time)) <= time - player.start(player.cardAt(time)) + 1e-6;
 const unanswered = i => player.quiz(i) && !answers.has(i);
@@ -52,7 +52,7 @@ function loop(now) {
       // The gift stays shut until it is tapped.
       if (!opened && player.hold(i)) time = Math.min(time, player.start(i) + player.hold(i));
       if (waiting() === $('hint').hidden) { $('hint').textContent = 'Tap to unwrap'; $('hint').hidden = !waiting(); }
-      if (i !== before) sfx(player.quiz(i)?.q === 'Guess your dev card' ? 'reveal' : 'card');
+      if (i !== before) sfx(player.quiz(i)?.q.includes('dev card') ? 'reveal' : 'card');
       // Effects the card itself scheduled (a sticker landing, a number stopping) play as the clock passes them.
       const local = time - player.start(i);
       if (i === cueCard) for (const [name, at] of player.cues) if (cueAt < at && at <= local) sfx(name);
@@ -101,15 +101,17 @@ function react(mood) {
 }
 
 // A question stops the story just before the card that answers it.
+const TEASE = ['Quick one!', 'Gut feeling, go!', 'No peeking at your graph', 'Ooh, this one’s spicy', 'Bet you know this', 'Squishy already knows. Do you?'];
 function ask(i) {
   $('pickHint').textContent = 'Pick one to keep going.'; $('pickHint').hidden = false;
-  setPlaying(false);
+  $('kicker').textContent = TEASE[(i + answers.size) % TEASE.length];
+  setPlaying(false, true); // the music plays on through the question
   const { q, options, answer } = player.quiz(i);
   $('question').textContent = q;
   $('options').replaceChildren(...options.map(o => Object.assign(document.createElement('button'), { type: 'button', textContent: o })));
   for (const b of $('options').children) b.addEventListener('click', () => {
     answers.set(i, b.textContent === answer);
-    b.classList.add('picked');
+    b.classList.add('picked', answers.get(i) ? 'right' : 'miss');
     for (const o of $('options').children) { o.disabled = true; o.classList.toggle('wrong', o.textContent !== answer); }
     $('question').textContent = verdict(player.quiz(i), b.textContent, answers.size - 1);
     react(answers.get(i) ? 'proud' : 'oops'); sfx(answers.get(i) ? 'right' : 'wrong');

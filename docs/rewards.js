@@ -60,7 +60,7 @@ export const TIERS = [[0, 'Spark'], [40, 'Bronze'], [50, 'Silver'], [60, 'Gold']
 // Four neighbouring tiers, with the right one in a spot that depends on the score.
 export function tierQuiz({ score, tier }) {
   const names = TIERS.map(t => t[1]), from = Math.min(names.length - 4, Math.max(0, names.indexOf(tier) - score % 4));
-  return { ranked: true, q: 'Guess your dev card', options: names.slice(from, from + 4), answer: tier };
+  return { ranked: true, q: 'Drumroll… guess your dev card', options: names.slice(from, from + 4), answer: tier };
 }
 
 // The sticker slapped on a card, picked by the number under it. Small numbers get a cheer, never a joke at their expense.

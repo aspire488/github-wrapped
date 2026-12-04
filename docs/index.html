@@ -27,7 +27,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;object-fit:contain}
 button,input{font:inherit;color:inherit;background:none;border:0;border-radius:0;padding:0}
 button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 :focus-visible{outline:3px solid var(--ink);outline-offset:3px}
-.tap{position:fixed;inset:0 auto var(--foot) 0;width:34%;outline-offset:-6px}
+.tap{position:fixed;inset:0 auto var(--foot) 0;width:34%}
+.tap:focus-visible{outline:none} /* invisible tap zones: arrows step the story, no box */
 #next{inset:0 0 var(--foot) auto;width:66%}
 /* Controls are words on the card, in the card's ink. */
 footer{position:fixed;inset:auto 0 0;height:var(--foot);padding:0 var(--pad) env(safe-area-inset-bottom);display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:760px;margin:auto}
@@ -65,6 +66,14 @@ small{font-size:14px;line-height:20px;max-width:40em;text-wrap:pretty}
 #options button:hover:enabled{transform:scaleX(1.03)}
 #options button:active:enabled{transform:scaleX(.97)}
 #options .wrong{opacity:.6}
+#kicker{font-size:18px;line-height:24px;font-weight:800;letter-spacing:.02em;text-transform:uppercase;opacity:.85;margin-bottom:4px}
+#options button{animation:drop .55s var(--curve) both}
+#options button:nth-child(2){animation-delay:.08s}#options button:nth-child(3){animation-delay:.16s}#options button:nth-child(4){animation-delay:.24s}
+@keyframes drop{from{opacity:0;transform:translateY(24px) rotate(-2deg) scale(.9)}}
+#options .picked.right{animation:boing .7s var(--curve)}
+#options .picked.miss{animation:shake .45s}
+@keyframes boing{30%{transform:scale(1.12) rotate(-2deg)}60%{transform:scale(.96)}100%{transform:none}}
+@keyframes shake{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
 #options .picked.wrong{text-decoration:line-through;text-decoration-thickness:4px}
 #pick{display:flex;flex-wrap:wrap;gap:12px;max-width:640px}
 #years,#pick button{min-height:64px;padding:8px 24px;border-radius:14px;font-size:24px;line-height:32px;font-weight:800}
@@ -113,7 +122,7 @@ h2{font-size:12vw}
 @keyframes wiggle{0%,80%,100%{transform:rotate(0)}85%{transform:rotate(-8deg)}90%{transform:rotate(8deg)}95%{transform:rotate(-4deg)}}
 @media(max-width:480px){.cta{display:grid;grid-template-columns:auto 1fr;gap:12px 16px}.star{grid-column:1/-1;margin:0;text-align:center;padding:12px}}
 @keyframes fade{from{opacity:0;transform:translateY(8px)}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}.cta,#ctaBlob{animation:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}#options button{animation:none!important}.cta,#ctaBlob{animation:none}}
 </style>
 </head>
 <body>
@@ -141,7 +150,7 @@ h2{font-size:12vw}
 </footer>
 </section>
 <section class="screen" id="quiz" hidden>
-<div id="say"><canvas id="blob" aria-hidden="true"></canvas><h2 id="question" role="status" tabindex="-1"></h2></div>
+<div id="say"><canvas id="blob" aria-hidden="true"></canvas><div><p id="kicker"></p><h2 id="question" role="status" tabindex="-1"></h2></div></div>
 <div id="options"></div>
 <p id="pickHint">Pick one to keep going.</p>
 </section>
