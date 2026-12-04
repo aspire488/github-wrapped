@@ -226,9 +226,9 @@ export function createPlayer(canvas) {
   }
   // A globe that turns until the place faces you, with the avatar standing on it.
   // The Earth turns to the place, a flight path arcs in, sonar pings, then your face lands as the pin.
-  let land; // decoded once
+  let land, depart = 0, cardLen = 99; // land decoded once; depart picks the take-off point; cardLen is the card being drawn
   const onLand = (la, lo) => { land ??= Uint8Array.from(atob(LAND), ch => ch.charCodeAt(0)); const n = Math.round((89 - la) / 2) * 180 + (((Math.round((lo + 179) / 2)) % 180) + 180) % 180; return land[n >> 3] >> (n & 7) & 1; };
-  const FROM = [[-30, -70], [25, -80], [-35, 70], [30, 80], [-20, -110], [20, 110], [-45, -40], [40, -40], [-45, 40], [40, 40], [10, -60], [10, 60]];
+  const FROM = [[-30, -70], [25, -80], [-35, 70], [30, 80], [-20, -110], [20, 110], [-45, -40], [40, -40], [-45, 40], [40, 40], [10, -60], [10, 60], [-15, -140], [15, 140], [35, -120], [-40, 120], [0, -90], [0, 90], [50, 0], [-50, 0]];
   function globe(b, lat, lon, t) {
     const rad = Math.PI / 180, r = Math.min(b.w, b.h) / 2 * 0.92, cx = b.x + b.w / 2, cy = b.y + b.h / 2, turn = lon - 320 * (1 - ease(t, 0, 2.2)), tilt = lat * 0.5 * rad;
     const at = (la, lo, h = 1) => {
@@ -258,7 +258,7 @@ export function createPlayer(canvas) {
     // Flight path from somewhere over the horizon, lifting off the surface on the way.
     cue('spin', 0.05); cue('fly', 0.8); cue('ping', 2.05);
     // Take off from land somewhere 30 to 110 degrees away.
-    const from = FROM.map(([a, o]) => [Math.max(-60, Math.min(70, lat + a)), lon + o]).find(([a, o]) => onLand(a, o)) || [lat - 35, lon - 65];
+    const first = Math.floor(depart * FROM.length), from = [...FROM.slice(first), ...FROM.slice(0, first)].map(([a, o]) => [Math.max(-60, Math.min(70, lat + a)), lon + o]).find(([a, o]) => onLand(a, o)) || [lat - 35, lon - 65];
     const fly = clamp((t - 0.8) / 1.2);
     if (fly > 0) {
       x.strokeStyle = '#ffffff'; x.lineWidth = 7 * k; x.setLineDash([18 * k, 14 * k]); x.lineCap = 'round'; x.beginPath();
@@ -291,8 +291,8 @@ export function createPlayer(canvas) {
     x.fillStyle = colour; x.beginPath(); x.roundRect(-w / 2, -h / 2, w, h, z * 0.3); x.fill();
     x.fillStyle = '#1f1f1f'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(str, 0, z * 0.04); x.restore();
   }
-  // A sticker, and 2.4 s later Squishy's second thought in its place, with its own pop.
-  const slap = (b, str, colour, t, at = 1.7, tilt = -0.05) => { const next = at + 2.4; cue('pop', at + 0.15); cue('pop', next + 0.15); if (t >= next) [str, at, tilt] = [after(str), next, -tilt]; const p = clamp((t - at) / 0.2); burst(b.x + b.w / 2, b.y + b.h - 20 * k, 90 * k, t - at - 0.15); if (p) sticker(str, b.x + b.w / 2, b.y + b.h - 20 * k, 68 * k, p, STICKERS[colour], tilt, b.w, ease(t, at + 0.25, 0.4), t); };
+  // A sticker, and 2.6 s later Squishy's second thought in its place, only if the card leaves 1.8 s to read it.
+  const slap = (b, str, colour, t, at = 1.7, tilt = -0.05) => { const next = at + 2.6, more = cardLen - next >= 1.8; cue('pop', at + 0.15); if (more) cue('pop', next + 0.15); if (more && t >= next) [str, at, tilt] = [after(str), next, -tilt]; const p = clamp((t - at) / 0.2); burst(b.x + b.w / 2, b.y + b.h - 20 * k, 90 * k, t - at - 0.15); if (p) sticker(str, b.x + b.w / 2, b.y + b.h - 20 * k, 68 * k, p, STICKERS[colour], tilt, b.w, ease(t, at + 0.25, 0.4), t); };
   // VFX. Rays and a ring when something lands; age is seconds since it landed.
   function burst(cx, cy, r, age, rays = 10) {
     if (age < 0 || age > 0.5) return;
@@ -547,7 +547,10 @@ export function createPlayer(canvas) {
     settled: i => starts[i] + cards[i].len - FADE - 0.05, // animations done, fade out not begun
     cardAt: time => Math.max(0, starts.findLastIndex(v => time >= v - 1e-6)),
     load(d, img) {
-      data = d; s = stats(d.days); avatar = img; cards = build(); duration = 0;
+      depart = Math.random(); // a new take-off point each story; every frame of that story agrees
+      data = d; s = stats(d.days); avatar = img; duration = 0;
+      // Cards with a Squishy bubble get time to read both of its lines. ponytail: spotted by source text; give cards a flag if this ever misfires.
+      cards = build().map(c => (/slap\(/.test(c.draw) ? { ...c, len: Math.max(c.len, 6.5) } : c));
       starts = cards.map(c => { const at = duration; duration += c.len; return at; });
       return s;
     },
@@ -584,7 +587,7 @@ export function createPlayer(canvas) {
       ink = look.ink;
       // A layer is cleared and uploaded only when it has ink now or had some on the last frame.
       for (const l of layers) { l.stale ||= l.used; l.used = l !== win && !!card.draw; if (l.stale) l.x.clearRect(0, 0, l.c.width, l.c.height); }
-      cues = [];
+      cues = []; cardLen = card.len;
       card.draw?.(a, b, t);
       // Only the blurred shadow lands on the small canvas; the words themselves are drawn off its left edge.
       const { c, x: sx } = shadow;
