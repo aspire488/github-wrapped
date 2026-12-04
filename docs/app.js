@@ -102,7 +102,7 @@ function react(mood) {
 
 // A question stops the story just before the card that answers it.
 function ask(i) {
-  $('pickHint').hidden = false;
+  $('pickHint').textContent = 'Pick one to keep going.'; $('pickHint').hidden = false;
   setPlaying(false);
   const { q, options, answer } = player.quiz(i);
   $('question').textContent = q;
@@ -110,14 +110,20 @@ function ask(i) {
   for (const b of $('options').children) b.addEventListener('click', () => {
     answers.set(i, b.textContent === answer);
     b.classList.add('picked');
-    $('pickHint').hidden = true;
     for (const o of $('options').children) { o.disabled = true; o.classList.toggle('wrong', o.textContent !== answer); }
     $('question').textContent = verdict(player.quiz(i), b.textContent, answers.size - 1);
     react(answers.get(i) ? 'proud' : 'oops'); sfx(answers.get(i) ? 'right' : 'wrong');
-    setTimeout(() => {
+    // The story moves on by itself after a beat, or at once on a tap or a key.
+    let gone = false;
+    const go = () => {
+      if (gone || scene !== 'quiz') return; gone = true;
+      removeEventListener('keydown', go); $('quiz').removeEventListener('pointerup', go);
       time = still ? player.settled(i) : player.start(i);
       show('story'); setPlaying(!still); $('next').focus();
-    }, answers.get(i) ? 1800 : 3200); // a miss has more to read
+    };
+    setTimeout(() => { $('quiz').addEventListener('pointerup', go); addEventListener('keydown', go); }, 300); // not the tap that answered
+    setTimeout(go, answers.get(i) ? 1100 : 2000); // a miss has a little more to read
+    $('pickHint').textContent = 'Tap anywhere to keep going.'; $('pickHint').hidden = false;
   });
   show('quiz', i);
   react('think');
@@ -227,6 +233,7 @@ function download(blob, name) {
 }
 // Runs a full size render, then puts the preview back.
 async function save(w, h, work) {
+  const was = playing, at = time;
   setPlaying(false); busy = true; footer('note', 'Rendering');
   player.drift = drift = 0; $('hint').hidden = true;
   player.resize(w, h);
@@ -235,6 +242,7 @@ async function save(w, h, work) {
   try { result = await work(); } catch (e) { result = `Not saved. ${e.message}`; file = null; }
   awake?.release().catch(() => {});
   busy = false; fit(); footer('note', result);
+  time = at; if (was) setPlaying(true); // carry on where you were
 }
 const saveVideo = (shape, w, h) => save(w, h, async () => {
   const { blob, ext } = await exportVideo(canvas, player, p => { $('note').textContent = `Rendering ${Math.round(p * 100)}%. Keep this page open.`; });
@@ -245,7 +253,7 @@ $('form').addEventListener('submit', e => { e.preventDefault(); make($('user').v
 $('prev').addEventListener('click', () => step(-1));
 $('next').addEventListener('click', () => step(1));
 $('play').addEventListener('click', () => { still = false; $('hint').hidden = true; setPlaying(!playing); });
-$('video').addEventListener('click', () => { setPlaying(false); footer('sizes'); $('back').focus(); });
+$('video').addEventListener('click', () => { footer('sizes'); $('back').focus(); });
 $('back').addEventListener('click', () => { footer('words'); $('video').focus(); });
 $('done').addEventListener('click', () => { footer('words'); $('next').focus(); });
 $('more').addEventListener('click', () => end(false));
@@ -253,9 +261,8 @@ $('tall').addEventListener('click', () => saveVideo('tall', 1080, 1920));
 $('wide').addEventListener('click', () => saveVideo('wide', 1920, 1080));
 $('card').addEventListener('click', () => {
   const i = player.cardAt(time);
-  time = player.settled(i);
   save(1080, 1920, async () => {
-    player.draw(time);
+    player.draw(player.settled(i)); // the card fully drawn, wherever the story is
     const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
     if (!blob) throw new Error('Try again.');
     return download(blob, `${login}-${year}-card-${i + 1}.png`);
