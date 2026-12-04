@@ -1,5 +1,6 @@
 import { VERT, FIELD, FRAG } from './shader.js';
 import { blob } from './blob.js';
+import { LAND } from './earth.js';
 import { stats } from './stats.js';
 import { quizzes } from './quiz.js';
 import { SECRET, after, goodbye, place, rating, rewards, shout, tags, tierQuiz } from './rewards.js';
@@ -224,47 +225,51 @@ export function createPlayer(canvas) {
     });
   }
   // A globe that turns until the place faces you, with the avatar standing on it.
-  // A globe of glowing dots that turns to the place, a flight path that arcs in, sonar pings, then your face as the pin.
+  // The Earth turns to the place, a flight path arcs in, sonar pings, then your face lands as the pin.
+  let land; // decoded once
   function globe(b, lat, lon, t) {
     const rad = Math.PI / 180, r = Math.min(b.w, b.h) / 2 * 0.92, cx = b.x + b.w / 2, cy = b.y + b.h / 2, turn = lon - 150 * (1 - ease(t, 0, 2)), tilt = lat * 0.5 * rad;
     const at = (la, lo, h = 1) => {
       const p = la * rad, q = (lo - turn) * rad;
       return [cx + h * r * Math.cos(p) * Math.sin(q), cy - h * r * (Math.sin(p) * Math.cos(tilt) - Math.cos(p) * Math.cos(q) * Math.sin(tilt)), Math.sin(p) * Math.sin(tilt) + Math.cos(p) * Math.cos(q) * Math.cos(tilt)];
     };
-    // The sphere itself is a window onto the glow, with a soft rim.
-    glow(() => { x.fillStyle = ink; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); });
-    x.strokeStyle = ink; x.lineWidth = 6 * k; x.beginPath(); x.arc(cx, cy, r + 10 * k, 0, 7); x.stroke();
-    // Dot matrix: even spacing over the sphere, bigger and darker toward you.
-    x.fillStyle = '#1f1f1f';
-    for (let la = -84; la <= 84; la += 7) {
-      const n = Math.max(1, Math.round(52 * Math.cos(la * rad)));
-      for (let j = 0; j < n; j++) {
-        const [px, py, z] = at(la, (j / n) * 360);
-        if (z > 0.03) { x.globalAlpha = 0.2 + 0.7 * z; x.beginPath(); x.arc(px, py, (2.5 + 6 * z) * k, 0, 7); x.fill(); }
-      }
+    // Earth: blue ocean, land from a 2° map, an atmosphere rim cut from the glow.
+    glow(() => { x.strokeStyle = ink; x.lineWidth = 22 * k; x.beginPath(); x.arc(cx, cy, r + 11 * k, 0, 7); x.stroke(); });
+    const sea = x.createLinearGradient(cx, cy - r, cx, cy + r);
+    sea.addColorStop(0, '#2b6cb0'); sea.addColorStop(1, '#173f73');
+    x.fillStyle = sea; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill();
+    land ??= Uint8Array.from(atob(LAND), ch => ch.charCodeAt(0));
+    const dot = Math.max(1.2, r * Math.PI / 90 * 0.62); // about one cell wide, so land reads as solid
+    for (let row = 0; row < 90; row++) for (let col = 0; col < 180; col++) {
+      const n = row * 180 + col;
+      if (!(land[n >> 3] >> (n & 7) & 1)) continue;
+      const [px, py, z] = at(89 - row * 2, -179 + col * 2);
+      if (z <= 0) continue;
+      x.fillStyle = row < 8 || row > 80 ? '#e8f0f2' : '#5fae5a'; // ice at the poles, green elsewhere
+      x.globalAlpha = 0.55 + 0.45 * z; x.beginPath(); x.arc(px, py, dot * (0.55 + 0.45 * z), 0, 7); x.fill();
     }
     x.globalAlpha = 1;
     // Shading: darker toward the edge, so it reads as a ball, not a disc.
     const shade = x.createRadialGradient(cx - r * 0.35, cy - r * 0.4, r * 0.1, cx, cy, r);
-    shade.addColorStop(0, 'rgba(31,31,31,0)'); shade.addColorStop(0.7, 'rgba(31,31,31,0.12)'); shade.addColorStop(1, 'rgba(31,31,31,0.55)');
+    shade.addColorStop(0, 'rgba(255,255,255,0.10)'); shade.addColorStop(0.6, 'rgba(0,0,0,0)'); shade.addColorStop(1, 'rgba(0,0,0,0.5)');
     x.fillStyle = shade; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill();
     // Flight path from somewhere over the horizon, lifting off the surface on the way.
     const fly = clamp((t - 0.7) / 1.2), from = [lat - 35, lon - 65];
     if (fly > 0) {
-      x.strokeStyle = '#1f1f1f'; x.lineWidth = 8 * k; x.setLineDash([18 * k, 14 * k]); x.lineCap = 'round'; x.beginPath();
+      x.strokeStyle = '#ffffff'; x.lineWidth = 7 * k; x.setLineDash([18 * k, 14 * k]); x.lineCap = 'round'; x.beginPath();
       let head;
       for (let u = 0; u <= fly + 1e-6; u += 0.02) {
         const v = Math.min(u, fly), [px, py, z] = at(from[0] + (lat - from[0]) * v, from[1] + (lon - from[1]) * v, 1 + 0.22 * Math.sin(Math.PI * v));
         if (z > -0.2) { u ? x.lineTo(px, py) : x.moveTo(px, py); head = [px, py]; }
       }
       x.stroke(); x.setLineDash([]);
-      if (fly < 1 && head) { x.fillStyle = '#1f1f1f'; x.beginPath(); x.arc(head[0], head[1], 10 * k, 0, 7); x.fill(); }
+      if (fly < 1 && head) { x.fillStyle = '#ffffff'; x.beginPath(); x.arc(head[0], head[1], 10 * k, 0, 7); x.fill(); }
     }
     const [px, py, z] = at(lat, lon);
     // Sonar pings where it lands, one every 1.2 s.
     if (t > 1.9 && z > 0) for (let n = 0; n < 2; n++) {
       const age = ((t - 1.9 + n * 0.6) % 1.2) / 1.2;
-      x.strokeStyle = '#1f1f1f'; x.globalAlpha = 1 - age; x.lineWidth = 8 * k; x.beginPath(); x.arc(px, py, r * (0.1 + 0.45 * age), 0, 7); x.stroke(); x.globalAlpha = 1;
+      x.strokeStyle = '#ffffff'; x.globalAlpha = 1 - age; x.lineWidth = 6 * k; x.beginPath(); x.arc(px, py, r * (0.1 + 0.45 * age), 0, 7); x.stroke(); x.globalAlpha = 1;
     }
     const d = r * 0.58 * ease(t, 1.9, 0.7);
     if (z > 0 && d > 1) { x.fillStyle = ink; x.beginPath(); x.arc(px, py, d / 2 + 8 * k, 0, 7); x.fill(); face({ x: px - d / 2, y: py - d / 2, w: d, h: d }, 9, true); }
