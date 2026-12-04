@@ -42,6 +42,7 @@ footer button:hover,.words button:hover{text-decoration:underline;text-underline
 .screen{position:fixed;inset:0;overflow:auto;display:grid;grid-template-columns:minmax(0,1fr);align-content:safe center;gap:24px;padding:56px max(12vw,36px)}
 h1,h2{font-size:clamp(44px,9vw,112px);line-height:.95;font-weight:800;letter-spacing:-.03em;max-width:11em;text-wrap:balance}
 h1{text-wrap:wrap}
+.brand{display:block;font-size:max(15px,.17em);line-height:1.6;letter-spacing:.08em;text-transform:uppercase;opacity:.8}
 h2{font-size:clamp(36px,7vw,80px);outline:0}
 #score{font-size:30px;line-height:36px;font-weight:800}
 #score:empty{display:none}
@@ -130,7 +131,7 @@ h2{font-size:12vw}
 <canvas id="stage" role="img" aria-label="Animated colour"></canvas>
 <main id="main">
 <section class="screen" id="ask">
-<h1>Your commits have been talking</h1>
+<h1><span class="brand">GitHub Wrapped</span>Your commits have been talking</h1>
 <form id="form" novalidate><label class="sr" for="user">GitHub username</label>
 <div class="line">
 <input id="user" placeholder="username" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="40" enterkeyhint="go">
