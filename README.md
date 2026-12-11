@@ -32,7 +32,7 @@ Yours, theirs, anyone's. No sign-in. No install. Link straight to a story with `
 - **Sound.** A music loop and effects (whoosh, pop, number roll, boom, sparkle, card flip, shine, globe spin, jet, sonar), all made in code with the Web Audio API. On after your first tap, with a Mute button that is remembered.
 - **Effects** synced to the story: ray bursts when stickers and numbers land, a holo shine on the dev card, and a glow iris between cards instead of a fade to black.
 - **One share image** of your whole year in 4:5 for feeds, 1:1 for anywhere or 9:16 for stories, with your phone's share sheet or a download.
-- **Dev doppelgänger** replaces the code twin: about 120 well-known developers instead of 15, matched on how you work, with a calibrated percentage.
+- **Dev doppelgänger** replaces the code twin: 83 well-known developers instead of 15, matched on how you work, with a calibrated percentage.
 - **A real spinning Earth** for "if your code were a place": continents from Natural Earth's public-domain map, a flight that takes off from land and lands on your city, sonar pings, then your face as the pin.
 - **Quizzes that feel like a game show**, not a test: Squishy teases each question, answers drop in, a right answer bounces and a miss shakes, and the music keeps playing.
 - **Squishy's secret** card and a two-card doppelgänger reveal where Squishy compares notes with your match.
@@ -101,7 +101,7 @@ Total, time machine, personality, tags, place, dev doppelgänger, medals.
 | A personality | Marathoner, Late bloomer, Rare gem and five more |
 | A dev card | 8 levels from Spark to Legend, earned from six different stats |
 | Squishy, the mascot | Your loudest fan. Breathes, blinks, says hello, peeks over every card, says oopsie when you guess wrong, cheers up quiet years, pulls a face at typos and says goodbye based on your score |
-| A dev doppelgänger | the well-known developer, out of about 120, who works most like you |
+| A dev doppelgänger | the well-known developer, out of 83, who works most like you |
 | A place | Tokyo, Kyoto, Rio, Lisbon or Reykjavik |
 | A time machine | every year you've been on GitHub |
 | Something to post | one share image in 4:5, 1:1 or 9:16, any card as a PNG, or the whole story as an MP4 |
@@ -148,7 +148,7 @@ Known limits: private work is invisible, and kernel patches sent by email are no
 
 It compares how you work, not how much or how famous: which weekdays and months your contributions fall on, the share of days active, weeks with any work, weekends, your 10 biggest days, the last 90 days, your longest streak, and the languages of repos you pushed to this year. Shares, not totals, so a 50-contribution year can match a 5,000-contribution one.
 
-The candidates are a fixed list of about 120 well-known developers in [make-twins.mjs](make-twins.mjs). Fame only decides who is on the list; followers and stars are never part of the match. People with a quiet public 2026 drop out, and you can never be your own doppelgänger. The percentage is calibrated: "closer to you than N% of pairs" means your match is closer than N% of random pairs from the same list. The list is baked into [twins.js](docs/twins.js), rebuilt with `GITHUB_TOKEN=... node make-twins.mjs`. A year with fewer than 10 contributions or 5 active days is too quiet to compare, and the card says so.
+The candidates are a fixed list of 141 well-known developers in [make-twins.mjs](make-twins.mjs); the 83 with an active public 2026 are in the current index. Fame only decides who is on the list; followers and stars are never part of the match. People with a quiet public 2026 drop out, and you can never be your own doppelgänger. The percentage is calibrated: "closer to you than N% of pairs" means your match is closer than N% of random pairs from the same list. The list is baked into [twins.js](docs/twins.js), rebuilt with `GITHUB_TOKEN=... node make-twins.mjs`. A year with fewer than 10 contributions or 5 active days is too quiet to compare, and the card says so.
 
 ## Where the data comes from
 
@@ -205,5 +205,12 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for scope, testing, accessibility, privac
 - `docs/export.js`: steps time at 30 fps and encodes H.264 with [Mediabunny](https://mediabunny.dev) (MPL 2.0, in `docs/vendor`). Falls back to MediaRecorder.
 
 Not affiliated with GitHub, Spotify or GitFut.
+
+## Launch posts
+
+- [Show HN](https://news.ycombinator.com/item?id=50849849)
+- [Product Hunt](https://www.producthunt.com/posts/github-wrapped-2029)
+- [DEV: how it's built](https://dev.to/aspire488/how-i-built-a-github-wrapped-with-no-framework-no-sign-in-and-no-render-server-510j)
+- [X](https://x.com/JoelJigo/status/2131294712493703226)
 
 **Your commits told the story. [Now go see what they said →](https://github-wrapped-red.vercel.app)**
