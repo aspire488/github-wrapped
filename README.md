@@ -26,6 +26,40 @@ Yours, theirs, anyone's. No sign-in. No install. Link straight to a story with `
 
 **Live:** [github-wrapped-red.vercel.app](https://github-wrapped-red.vercel.app) · **Mirror:** [aspire488.github.io/github-wrapped](https://aspire488.github.io/github-wrapped/)
 
+## GitHub repository traffic — 14-day snapshot
+
+GitHub's repository Insights dashboard reported the following when checked on **11 December 2026**:
+
+| Metric | GitHub-reported activity |
+| --- | ---: |
+| Git clones | **363** |
+| Unique cloners | **153** |
+| Repository views | **34** |
+| Unique visitors | **16** |
+
+### Where repository visitors came from
+
+| Referrer | Views | Unique visitors |
+| --- | ---: | ---: |
+| github.com | 14 | 3 |
+| reddit.com | 4 | 4 |
+| Google | 1 | 1 |
+| github-wrapped-red.vercel.app | 1 | 1 |
+| teams.df.onecdn.static.microsoft | 1 | 1 |
+| teams.public.onecdn.static.microsoft… | 1 | 1 |
+
+### Popular content shown in GitHub Insights
+
+| Page | Views | Unique visitors |
+| --- | ---: | ---: |
+| Overview | 29 | 15 |
+| `/tree/main/docs` | 2 | 1 |
+| `/blob/main/docs/index.html` | 1 | 1 |
+| `/blob/main/docs/recap.js` | 1 | 1 |
+| `/blob/main/package.json` | 1 | 1 |
+
+These are GitHub's repository traffic metrics, not verified people or product users. **Unique cloners** are distinct cloners as measured by GitHub; they do not necessarily represent individual human developers. Clone events are source-code downloads, not visits to the live app. Views and unique visitors measure repository-page traffic. The tables above reproduce the figures visible in the dashboard at the time checked; they are a dated snapshot, not live counters.
+
 ## What's new in v2.0
 
 - **Squishy**, the mascot, grew a personality: it breathes, blinks and pulls faces, suggests famous profiles if you don't know where to start, and tells you about typos in its own words.
