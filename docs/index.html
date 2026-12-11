@@ -14,6 +14,17 @@
 <meta property="og:image:alt" content="Four story cards: a contribution count, a time machine chart, tags and medals">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="google-site-verification" content="VR19W0VxsFY3V4EQfvbHvUH54z7mDBj56F7GN9q3j-c">
+<!-- Google Analytics 4 -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-VZ3DGN0EW4"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  // app.js puts the GitHub username in ?u= and document.title: keep both out of GA events.
+  // ponytail: the tag's first page_view ignores this and sends the raw URL; GA4 Admin > Data streams > Redact data, query parameter "u", covers it.
+  gtag('set', {page_location: location.origin + location.pathname, page_title: 'GitHub Wrapped'});
+  gtag('config', 'G-VZ3DGN0EW4');
+</script>
 <link rel="canonical" href="https://github-wrapped-red.vercel.app/">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"GitHub Wrapped","url":"https://github-wrapped-red.vercel.app/","description":"GitHub Wrapped for any username: your year in code as animated story cards, with a quiz, a dev doppelgänger, a dev card and Squishy the mascot. Free, no sign-in.","applicationCategory":"DeveloperApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://github-wrapped-red.vercel.app/og.jpg","author":{"@type":"Person","name":"aspire488","url":"https://github.com/aspire488"},"codeRepository":"https://github.com/aspire488/github-wrapped"}</script>
 <link rel="icon" href="favicon.svg">
