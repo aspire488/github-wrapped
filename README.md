@@ -8,6 +8,7 @@ Guess your stats. Meet your dev doppelgänger. Unwrap a gift. Walk away with a d
 <p align="center">
   <a href="https://github-wrapped-red.vercel.app"><img src="https://img.shields.io/badge/play%20yours-cdf06a?style=for-the-badge" alt="Play yours"></a>
   <a href="https://github-wrapped-red.vercel.app/?u=torvalds"><img src="https://img.shields.io/badge/watch%20Linus-9a8cff?style=for-the-badge" alt="Watch Linus Torvalds"></a>
+  <a href="https://www.producthunt.com/products/github-wrapped-2029"><img src="https://img.shields.io/badge/Product%20Hunt-GitHub%20Wrapped-DA552F?style=for-the-badge&logo=producthunt&logoColor=white" alt="GitHub Wrapped on Product Hunt"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-8b9cff?style=for-the-badge" alt="MIT License"></a>
 </p>
 
