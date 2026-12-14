@@ -12,6 +12,8 @@ Guess your stats. Meet your dev doppelgänger. Unwrap a gift. Walk away with a d
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-8b9cff?style=for-the-badge" alt="MIT License"></a>
 </p>
 
+<p align="center"><a href="https://origintech.live/products/github-wrapped"><img src="https://origintech.live/badge.svg" alt="Featured on Origin Tech" width="150"></a></p>
+
 <p align="center"><a href="https://github-wrapped-red.vercel.app"><img src="media/preview.webp" width="880" alt="Four moments from a story: Squishy the mascot says hello, the contribution count, the dev card and the goodbye, all from Linus Torvalds. Click to play."></a></p>
 
 ## Stories played
