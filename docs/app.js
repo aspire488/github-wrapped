@@ -1,5 +1,5 @@
 import { createPlayer, loadAvatar, loadFonts } from './player.js';
-import { factors, fromBrowser, history as pastYears, inYear, thisYear } from './github.js';
+import { factors, fromBrowser, history as pastYears, inYear, limitNote, thisYear } from './github.js';
 import { activeYears, rating, rewards, shout, yearShout } from './rewards.js';
 import { features, findTwin } from './twin.js';
 import { INDEX } from './twins.js';
@@ -147,9 +147,21 @@ function end(finished) {
   $('years').replaceChildren(...years.map(([y, n]) => new Option(`${y}, ${n.toLocaleString('en-US')} contribution${n === 1 ? '' : 's'}`, y, false, y === year)));
   $('endTitle').textContent = years.length > 1 ? 'Want to see another year?' : 'One year on the board';
   $('pick').hidden = years.length < 2;
-  praise();
+  praise(); limited();
   show('end', player.cards - 1);
   $('endTitle').focus();
+}
+
+// A rate limit hides some numbers. Say so, and offer the retry once GitHub will answer it.
+let limitTimer;
+function limited() {
+  clearTimeout(limitTimer);
+  const until = me.data.limitedUntil, wait = until - Date.now();
+  $('limited').hidden = !until;
+  if (!until) return;
+  $('limitNote').textContent = limitNote(until);
+  $('retry').hidden = wait > 0;
+  if (wait > 0) limitTimer = setTimeout(limited, wait);
 }
 
 const praise = () => { $('praise').textContent = yearShout(years, Number($('years').value), thisYear()); };
@@ -172,6 +184,7 @@ async function make(name, y, msg) {
   try {
     const [data, past, signals] = await Promise.all([fetchUser(name, y), pastYears(name), factors(name, y)]);
     data.history = past; data.factors = signals;
+    data.limitedUntil = Math.max(data.limitedUntil || 0, signals.limitedUntil);
     data.days = inYear(data.days, y);
     const active = past.findLast(([p, n]) => p < y && n);
     // The year picker comes after a story, so a quiet year at the opening would be a dead end.
@@ -278,6 +291,7 @@ $('replay').addEventListener('click', () => {
 });
 $('years').addEventListener('change', praise);
 $('pick').addEventListener('submit', e => { e.preventDefault(); make(login, Number($('years').value), $('endMsg')); });
+$('retry').addEventListener('click', () => make(login, year, $('endMsg')));
 $('other').addEventListener('click', () => {
   show('ask'); stopMusic(); canvas.setAttribute('aria-label', 'Animated colour'); history.replaceState(null, '', location.pathname); document.title = 'Your commits have been talking';
   $('user').value = ''; $('user').focus();

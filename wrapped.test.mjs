@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { stats } from './docs/stats.js';
 import { TIERS, goodbye, activeYears, yearShout, shout, tierQuiz, comeback, place, rating, rewards, tags } from './docs/rewards.js';
 import { quizzes, verdict } from './docs/quiz.js';
-import { inYear } from './docs/github.js';
+import { factors, inYear, limitNote, publicProfile } from './docs/github.js';
 import handler, { parseCalendar } from './api/wrapped.js';
 
 test('stats', () => {
@@ -152,4 +152,50 @@ test('status picks the label the numbers support', () => {
   assert.equal(label(i => (i === 200 ? 5 : 0)), 'Rare gem');
   assert.equal(label(i => (i > 300 && i % 3 ? 4 : 0)), 'Late bloomer');
   assert.equal(label(i => (i % 30 === 0 ? 9 : 0)), 'Sprinter');
+});
+
+// Answers GitHub requests by path, then puts the real fetch back.
+async function withGitHub(answer, work) {
+  const real = globalThis.fetch;
+  globalThis.fetch = async url => answer(String(url));
+  try { return await work(); } finally { globalThis.fetch = real; }
+}
+const reply = (status, body = {}, headers = {}) => new Response(JSON.stringify(body), { status, headers });
+
+test('a rate limit is a missing number with a retry time, never a zero', async () => {
+  const reset = Math.ceil(Date.now() / 1000) + 600;
+  const refuse = () => reply(403, {}, { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': String(reset) });
+  const f = await withGitHub(refuse, () => factors('limited-one', 2026));
+  assert.deepEqual(f, { followers: null, stars: null, reviews: null, limitedUntil: reset * 1000 });
+  const p = await withGitHub(refuse, () => publicProfile('limited-one', 2026, [['2026-01-01', 3]]));
+  assert.equal(p.prs, null);
+  assert.equal(p.limitedUntil, reset * 1000);
+  assert.deepEqual(p.days, [['2026-01-01', 3]], 'the calendar still makes a story');
+});
+
+test('one refused request keeps the numbers that did arrive, and a retry asks again', async () => {
+  let open = false;
+  const answer = url => {
+    if (url.includes('/users/')) return reply(200, { followers: 7 });
+    if (url.includes('search/repositories')) return reply(200, { items: [{ stargazers_count: 4 }] });
+    return open ? reply(200, { total_count: 9 }) : reply(429, {}, { 'retry-after': '30' });
+  };
+  const before = Date.now(), partial = await withGitHub(answer, () => factors('partial-one', 2026));
+  assert.deepEqual([partial.followers, partial.stars, partial.reviews], [7, 4, null]);
+  assert.ok(partial.limitedUntil >= before + 30000 && partial.limitedUntil <= Date.now() + 30000);
+  open = true;
+  assert.deepEqual(await withGitHub(answer, () => factors('partial-one', 2026)), { followers: 7, stars: 4, reviews: 9, limitedUntil: 0 });
+});
+
+test('missing profiles, plain refusals and network errors are not called rate limits', async () => {
+  for (const [name, answer] of [['gone', () => reply(404)], ['forbidden', () => reply(403, {}, { 'x-ratelimit-remaining': '12' })], ['offline', () => { throw new TypeError('offline'); }]]) {
+    const f = await withGitHub(answer, () => factors(`other-${name}`, 2026));
+    assert.deepEqual(f, { followers: null, stars: null, reviews: null, limitedUntil: 0 }, name);
+  }
+});
+
+test('the rate limit note says when to retry, then that it is time', () => {
+  const at = new Date(2026, 0, 1, 14, 5).getTime();
+  assert.match(limitNote(at, at - 60000), /some numbers are missing.*after .*05/);
+  assert.match(limitNote(at, at), /ready/);
 });

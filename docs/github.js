@@ -2,9 +2,28 @@
 const asked = new Map();
 const json = path => {
   const key = path.toLowerCase();
-  if (!asked.has(key)) asked.set(key, fetch(`https://api.github.com/${path}`).then(r => (r.ok ? r.json() : Promise.reject(r.status))).catch(() => { asked.delete(key); return null; }));
+  if (!asked.has(key)) asked.set(key, ask(path).then(a => { if (!a.body) asked.delete(key); return a; }));
   return asked.get(key);
 };
+// body is null when there is no answer. until is when a rate limit lifts, in ms, or 0 for any other failure.
+async function ask(path) {
+  try {
+    const r = await fetch(`https://api.github.com/${path}`);
+    return r.ok ? { body: await r.json(), until: 0 } : { body: null, until: limitLifts(r) };
+  } catch { return { body: null, until: 0 }; }
+}
+// GitHub sends 429, or 403 with nothing remaining or a retry-after. Any other 403 is a plain refusal.
+function limitLifts({ status, headers }) {
+  const wait = Number(headers.get('retry-after')), spent = headers.get('x-ratelimit-remaining') === '0';
+  if (status !== 429 && !(status === 403 && (wait || spent))) return 0;
+  if (wait) return Date.now() + wait * 1000;
+  return (spent && Number(headers.get('x-ratelimit-reset')) * 1000) || Date.now() + 60000;
+}
+const lastLimit = answers => Math.max(...answers.map(a => a.until));
+
+export const limitNote = (until, now = Date.now()) => (now < until
+  ? `GitHub is limiting requests from your connection, so some numbers are missing. You can get them after ${new Date(until).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.`
+  : 'GitHub is ready again. Get the numbers that were missing?');
 
 // Everything that needs no token, for when the server route is missing or cannot answer.
 export const shares = weights => {
@@ -21,14 +40,16 @@ export const inYear = (days, year, today = localDate(new Date())) => days.filter
 // days comes from the caller. If GitHub rate limits the rest, the calendar alone still makes a story.
 export async function publicProfile(login, year, days) {
   const prQuery = encodeURIComponent(`type:pr is:public author:${login} -user:${login} created:${year}-01-01..${year}-12-31`);
-  const [user, repos, prs] = await Promise.all([
+  const answers = await Promise.all([
     json(`users/${login}`),
     json(`users/${login}/repos?per_page=100&sort=pushed`),
     json(`search/issues?per_page=100&q=${prQuery}`),
   ]);
+  const [user, repos, prs] = answers.map(a => a.body);
   const langs = {};
   for (const r of repos || []) if (!r.fork && r.language && r.pushed_at >= `${year}` && r.created_at < `${year + 1}`) langs[r.language] = (langs[r.language] || 0) + 1;
   return {
+    limitedUntil: lastLimit(answers),
     year, login: user?.login || login, name: user?.name || null, avatar: user?.avatar_url || null, since: user ? Number(user.created_at.slice(0, 4)) : null, days,
     languages: shares(langs), languageBasis: 'repos', topRepos: [], prs: prs?.total_count ?? null, // 0 is none, null is refused
     openSource: prs?.total_count ? {
@@ -68,12 +89,13 @@ export async function history(login) {
 // Signals for the dev card that the calendar cannot give. Anything GitHub refuses stays null.
 export async function factors(login, year) {
   const q = encodeURIComponent;
-  const [user, repos, reviews] = await Promise.all([
+  const answers = await Promise.all([
     json(`users/${login}`),
     json(`search/repositories?per_page=100&sort=stars&q=${q(`user:${login} is:public`)}`),
     json(`search/issues?per_page=1&q=${q(`type:pr is:public reviewed-by:${login} -author:${login} created:${year}-01-01..${year}-12-31`)}`),
   ]);
-  return { followers: user?.followers ?? null, stars: repos ? repos.items.reduce((n, r) => n + r.stargazers_count, 0) : null, reviews: reviews?.total_count ?? null };
+  const [user, repos, reviews] = answers.map(a => a.body);
+  return { limitedUntil: lastLimit(answers), followers: user?.followers ?? null, stars: repos ? repos.items.reduce((n, r) => n + r.stargazers_count, 0) : null, reviews: reviews?.total_count ?? null };
 }
 
 export const fromBrowser = async (login, year) => publicProfile(login, year, await calendar(login, year));

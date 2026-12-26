@@ -170,7 +170,7 @@ The candidates are a fixed list of 141 well-known developers in [make-twins.mjs]
 Everyone gets the same treatment. There are no saved profiles. The page tries these in order:
 
 1. `api/wrapped?user=NAME&year=YEAR`, a server route (Vercel). It needs a `GITHUB_TOKEN`, and adds top repos by commits, languages by commits and the most starred repo you sent a pull request to. Without a token, or if GitHub fails, the page moves on to 2.
-2. In the browser: the calendar and yearly totals from [github-contributions-api](https://github.com/grubersjoe/github-contributions-api), a third party service that receives the username, and the rest from GitHub's public API. GitHub limits that to 60 requests an hour per visitor. Past the limit the story still works, with fewer cards.
+2. In the browser: the calendar and yearly totals from [github-contributions-api](https://github.com/grubersjoe/github-contributions-api), a third party service that receives the username, and the rest from GitHub's public API. GitHub limits that to 60 requests an hour per visitor. Past the limit the story still works, with fewer cards, and the end screen says when you can get the missing numbers.
 
 Neither live link has a token today, so both use 2. When the calendar service is busy, the page waits and retries up to 3 times, a little randomly so a crowd does not retry in step, and Squishy says so if it still can't get through.
 
