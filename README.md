@@ -8,7 +8,7 @@ Guess your stats. Meet your dev doppelgänger. Unwrap a gift. Walk away with a d
 <p align="center">
   <a href="https://github-wrapped-red.vercel.app"><img src="https://img.shields.io/badge/play%20yours-cdf06a?style=for-the-badge" alt="Play yours"></a>
   <a href="https://github-wrapped-red.vercel.app/?u=torvalds"><img src="https://img.shields.io/badge/watch%20Linus-9a8cff?style=for-the-badge" alt="Watch Linus Torvalds"></a>
-  <img src="https://img.shields.io/badge/users-1.7k-ff6f61?style=for-the-badge" alt="1.7k users, from Google Analytics, 16 Nov to 13 Dec 2026">
+  <a href="https://github-wrapped-red.vercel.app"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fabacus.jasoncameron.dev%2Fget%2Faspire488-github-wrapped%2Fusers&query=%24.value&label=users&color=ff6f61&style=for-the-badge&cacheSeconds=300" alt="Live user count"></a>
   <a href="https://www.producthunt.com/products/github-wrapped-2029"><img src="https://img.shields.io/badge/Product%20Hunt-GitHub%20Wrapped-DA552F?style=for-the-badge&logo=producthunt&logoColor=white" alt="GitHub Wrapped on Product Hunt"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-8b9cff?style=for-the-badge" alt="MIT License"></a>
 </p>
