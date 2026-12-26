@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>GitHub Wrapped launch reel</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Bricolage+Grotesque:wght@600;800&family=Gloock&family=Syne:wght@800&family=Unbounded:wght@800&display=swap">
+<style>body{margin:0;background:#222;display:grid;place-items:center;min-height:100vh}canvas{height:96vh}</style>
+</head>
+<body>
+<canvas id="film"></canvas>
+<!-- Preview a frame with ?t=12.5. Render from the console: (await import('./film.js')).render(film) -->
+<script type="module">
+import { setup } from './film.js';
+const t = Number(new URLSearchParams(location.search).get('t') ?? 6);
+const f = await setup(document.getElementById('film'));
+f.draw(t); window.film = document.getElementById('film'); window.F = f;
+</script>
+</body>
+</html>
