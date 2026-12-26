@@ -174,7 +174,7 @@ Everyone gets the same treatment. There are no saved profiles. The page tries th
 
 Neither live link has a token today, so both use 2. When the calendar service is busy, the page waits and retries up to 3 times, a little randomly so a crowd does not retry in step, and Squishy says so if it still can't get through.
 
-The play count is kept by [Abacus](https://github.com/JasonLovesDoggo/abacus), a free third party counter. It gets a bare "add one" and, like any site, sees the visitor's IP address. Anyone could inflate a public counter, so treat it as a rough number.
+The play count is kept by [Abacus](https://github.com/JasonLovesDoggo/abacus), a free third party counter. It also counts each browser once, using a flag saved in that browser. Abacus gets a bare "add one" each time and, like any site, sees the visitor's IP address. Anyone could inflate a public counter, so treat it as a rough number.
 
 ## Run it
 
